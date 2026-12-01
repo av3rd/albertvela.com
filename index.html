@@ -1,0 +1,234 @@
+<!doctype html>
+<!-- Albert Vela III — personal landing page — v1.1.2 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Albert Vela III — Music educator and clinician</title>
+<meta name="description" content="Albert Vela III is a music educator and clinician who works with band programs and directors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14171F;--muted:#535A6B;--soft:#3B4252;--accent:#2447D6;--accent-dark:#16308F;--line:#DDE0E7;--paper:#FBFBFA}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.6;color:var(--ink);background:var(--paper)}
+a{color:var(--accent)}a:hover{color:var(--accent-dark)}
+:focus-visible{outline:3px solid #F2B233;outline-offset:2px}
+h1,h2,h3,.brand,.lead-card{font-family:'Space Grotesk',sans-serif}
+p{margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:24px;padding-right:24px}
+header.wrap{padding-top:20px;padding-bottom:20px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;padding:10px 0}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;font-weight:500}
+nav a{color:var(--ink);text-decoration:none;padding:12px 0}
+.hero{padding-top:72px;padding-bottom:88px}
+.staff{height:49px;width:160px;margin-bottom:40px;background:repeating-linear-gradient(to bottom,var(--accent) 0,var(--accent) 1px,transparent 1px,transparent 12px)}
+.eyebrow{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.eyebrow.grey{color:var(--muted)}
+h1{margin:16px 0 0;font-weight:700;font-size:clamp(48px,9vw,104px);line-height:1;letter-spacing:-.03em}
+.hero .intro{margin-top:28px;max-width:620px;font-size:clamp(18px,2.2vw,22px);color:var(--soft)}
+.actions{margin-top:40px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.btn{display:inline-block;font:inherit;font-weight:600;background:var(--accent);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:14px 28px;min-height:48px;cursor:pointer}
+.btn:hover{background:var(--accent-dark);color:#fff}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.link{color:var(--ink);font-weight:600;padding:14px 4px}
+section.band{border-top:1px solid var(--line)}
+.band.white{background:#fff}.band.tint{background:#EEF1FB}
+.row{padding-top:72px;padding-bottom:72px;display:flex;flex-wrap:wrap;gap:24px 64px}
+.row h2{margin:0;flex:1 1 220px;font-size:32px;line-height:1.15;letter-spacing:-.01em}
+.col{flex:3 1 420px;min-width:0;max-width:640px;display:flex;flex-direction:column;gap:16px}
+.muted{color:var(--muted)}
+h3{margin:4px 0 12px;font-size:24px}
+ul{list-style:none;margin:0;padding:0}
+.sessions li{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:16px 0;border-top:1px solid var(--line)}
+.sessions li:last-child{border-bottom:1px solid var(--line)}
+.sessions strong{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chips li{border:1px solid #C9CEDA;border-radius:999px;padding:6px 16px;font-weight:500}
+.soon{border:1px dashed #9AA2B5;border-radius:12px;padding:32px;gap:8px}
+.lead-card{font-size:22px;font-weight:600;line-height:1.3}
+.side{flex:1 1 220px;display:flex;flex-direction:column;gap:12px}
+.side h2{flex:none}
+.side p{color:var(--soft);max-width:300px}
+form,.sent{background:#fff;border:1px solid #C9CEDA;border-radius:12px;padding:32px;display:flex;flex-direction:column;gap:20px}
+.pair{display:flex;flex-wrap:wrap;gap:20px}
+.field{flex:1 1 220px;display:flex;flex-direction:column;gap:6px}
+label{font-weight:600;font-size:15px}
+input,textarea{font:inherit;color:var(--ink);width:100%;padding:12px 14px;border:1px solid #6B7386;border-radius:8px;background:#fff}
+input{min-height:48px}textarea{resize:vertical}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.error{color:#B42318;font-weight:500}
+.submit{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.small{font-size:14px;color:var(--muted)}
+.sent{gap:8px;padding:40px 32px}
+.sent .big{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:600}
+.sent .btn{align-self:flex-start;margin-top:12px}
+[hidden]{display:none!important}
+footer.wrap{padding-top:28px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <a class="brand" href="#top">Albert Vela III</a>
+  <nav aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#clinics">Clinics</a>
+    <a href="#projects">Projects</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+<section id="top" class="wrap hero">
+  <div class="staff" aria-hidden="true"></div>
+  <p class="eyebrow">Music educator · Clinician</p>
+  <h1>Albert Vela III</h1>
+  <p class="intro">I help band programs and their directors make better music, in the rehearsal room and at conventions across the country.</p>
+  <div class="actions">
+    <a class="btn" href="#contact">Get in touch</a>
+    <a class="link" href="#clinics">See upcoming clinics</a>
+  </div>
+</section>
+
+<section id="about" class="band">
+  <div class="wrap row">
+    <h2>About</h2>
+    <div class="col">
+      <p>I'm a music educator and clinician. My work centers on band programs: teaching, coaching ensembles, and sharing what works with other directors.</p>
+      <p>I present regularly at music education conventions, including TMEA, TBA, The Midwest Clinic, OkMEA and UMEA.</p>
+    </div>
+  </div>
+</section>
+
+<section id="clinics" class="band white">
+  <div class="wrap row">
+    <h2>Clinics and speaking</h2>
+    <div class="col" style="gap:40px">
+      <div>
+        <p class="eyebrow">Upcoming · December 2026</p>
+        <h3>The Midwest Clinic, Chicago</h3>
+        <p class="muted">December 16–18 · McCormick Place West</p>
+        <ul class="sessions" style="margin-top:16px">
+          <li><span><strong>Breathe Better, Play Better: Live Brass Pedagogy &amp; Lung Trainer Solutions</strong><br><span class="muted">Product Showcase · with Bill Rose and Chip Crotts</span></span><span class="muted">Wed, Dec 16 · 1:30–2:30 PM · Room W180</span></li>
+          <li><span><strong>Streamline &amp; Supercharge Your Spring Semester with TonalEnergy</strong><br><span class="muted">Product Showcase</span></span><span class="muted">Thu, Dec 17 · 10:00–11:00 AM · Room W180</span></li>
+          <li><span><strong>The “Aha!” Moment: Using Integrated Tech to Build a Locked-In Ensemble</strong><br><span class="muted">Demonstration Clinic · Flower Mound Band, Brent Biskup, Director</span></span><span class="muted">Fri, Dec 18 · 8:30–9:30 AM · Room W183</span></li>
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow grey">Where I present</p>
+        <ul class="chips">
+          <li>TMEA</li><li>TBA</li><li>The Midwest Clinic</li><li>OkMEA</li><li>UMEA</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="projects" class="band">
+  <div class="wrap row">
+    <h2>Apps and projects</h2>
+    <div class="col soon">
+      <p class="eyebrow">Coming soon</p>
+      <p class="lead-card">Tools for teachers and students, built from gaps I've seen in the rehearsal room.</p>
+      <p class="muted">Want to hear when they're ready? Send me a note below.</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="band tint">
+  <div class="wrap row" style="padding-bottom:88px">
+    <div class="side">
+      <h2>Contact</h2>
+      <p>Booking a clinic, asking a question, or just saying hello: this form reaches me directly.</p>
+    </div>
+    <div class="col" style="gap:0">
+      <form id="contact-form" novalidate>
+        <div class="pair">
+          <div class="field">
+            <label for="cf-name">Your name</label>
+            <input id="cf-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="cf-email">Your email</label>
+            <input id="cf-email" name="email" type="email" autocomplete="email" required>
+          </div>
+        </div>
+        <!-- Spam trap: hidden from people, filled in by bots -->
+        <div class="trap" aria-hidden="true">
+          <label for="cf-gotcha">Leave this field empty</label>
+          <input id="cf-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field" style="flex:none">
+          <label for="cf-message">Message</label>
+          <textarea id="cf-message" name="message" rows="6" required></textarea>
+        </div>
+        <p id="cf-error" class="error" role="alert" hidden></p>
+        <div class="submit">
+          <button id="cf-submit" class="btn" type="submit">Send message</button>
+          <span class="small">Your email is only used to reply to you.</span>
+        </div>
+      </form>
+      <div id="cf-sent" class="sent" role="status" hidden>
+        <p class="big">Thanks for reaching out.</p>
+        <p style="color:var(--soft)">Your message is on its way. I'll reply as soon as I can.</p>
+        <button id="cf-again" class="btn ghost" type="button">Send another</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <span>© 2026 Albert Vela III</span>
+  <a href="#top">Back to top</a>
+</footer>
+
+<script>
+// ===== Formspree form ID (the part after /f/) =====
+var FORM_ID = 'mbgovbrd';
+// =========================================================================
+(function () {
+  var form = document.getElementById('contact-form');
+  var sent = document.getElementById('cf-sent');
+  var err = document.getElementById('cf-error');
+  var btn = document.getElementById('cf-submit');
+  var loadedAt = Date.now();
+
+  function fail(msg) { err.textContent = msg; err.hidden = false; }
+  function done() { form.hidden = true; sent.hidden = false; }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    err.hidden = true;
+    var d = new FormData(form);
+    // Bots fill the hidden field or submit instantly: show "sent", deliver nothing.
+    if (d.get('_gotcha') || Date.now() - loadedAt < 3000) { done(); return; }
+    var name = (d.get('name') || '').trim();
+    var email = (d.get('email') || '').trim();
+    var message = (d.get('message') || '').trim();
+    if (!name) return fail('Please add your name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('Please enter a valid email address.');
+    if (message.length < 10) return fail('Please write a short message (at least 10 characters).');
+    if (FORM_ID === 'YOUR_FORM_ID') return fail('This form is not connected yet. Please try again later.');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    fetch('https://formspree.io/f/' + FORM_ID, {
+      method: 'POST', body: d, headers: { Accept: 'application/json' }
+    }).then(function (r) {
+      if (!r.ok) throw new Error('send failed');
+      done();
+    }).catch(function () {
+      fail('Something went wrong sending your message. Please try again in a moment.');
+    }).then(function () { btn.disabled = false; btn.textContent = 'Send message'; });
+  });
+
+  document.getElementById('cf-again').addEventListener('click', function () {
+    form.reset(); loadedAt = Date.now(); sent.hidden = true; form.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
