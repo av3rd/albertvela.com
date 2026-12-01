@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Albert Vela III — personal landing page — v1.1.2 -->
+<!-- Albert Vela III — personal landing page — v1.1.3 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -24,6 +24,11 @@ header.wrap{padding-top:20px;padding-bottom:20px;display:flex;flex-wrap:wrap;gap
 nav{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;font-weight:500}
 nav a{color:var(--ink);text-decoration:none;padding:12px 0}
 .hero{padding-top:72px;padding-bottom:88px}
+.hero-grid{display:flex;flex-wrap:wrap;gap:40px 64px;align-items:center;justify-content:space-between}
+.hero-text{flex:1 1 420px;min-width:0}
+.headshot{flex:0 0 auto;width:min(320px,70vw);height:auto;aspect-ratio:1;object-fit:cover;border-radius:16px;border:1px solid var(--line)}
+.roles li{padding:10px 0;border-top:1px solid var(--line);font-weight:500}
+.roles li:last-child{border-bottom:1px solid var(--line)}
 .staff{height:49px;width:160px;margin-bottom:40px;background:repeating-linear-gradient(to bottom,var(--accent) 0,var(--accent) 1px,transparent 1px,transparent 12px)}
 .eyebrow{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .eyebrow.grey{color:var(--muted)}
@@ -84,6 +89,8 @@ footer.wrap{padding-top:28px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap
 
 <main>
 <section id="top" class="wrap hero">
+  <div class="hero-grid">
+  <div class="hero-text">
   <div class="staff" aria-hidden="true"></div>
   <p class="eyebrow">Music educator · Clinician</p>
   <h1>Albert Vela III</h1>
@@ -91,6 +98,10 @@ footer.wrap{padding-top:28px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap
   <div class="actions">
     <a class="btn" href="#contact">Get in touch</a>
     <a class="link" href="#clinics">See upcoming clinics</a>
+  </div>
+  </div>
+  <!-- Upload your photo next to this file, named exactly headshot.jpg. If it is missing, this hides itself. -->
+  <img class="headshot" src="headshot.jpg" alt="Portrait of Albert Vela III" width="320" height="320" onerror="this.remove()">
   </div>
 </section>
 
@@ -100,6 +111,11 @@ footer.wrap{padding-top:28px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap
     <div class="col">
       <p>I'm a music educator and clinician. My work centers on band programs: teaching, coaching ensembles, and sharing what works with other directors.</p>
       <p>I present regularly at music education conventions, including TMEA, TBA, The Midwest Clinic, OkMEA and UMEA.</p>
+      <ul class="roles">
+        <li>Director of Bands, Magnolia High School</li>
+        <li>Curriculum Specialist, TonalEnergy</li>
+        <li>Blue Devils Brass</li>
+      </ul>
     </div>
   </div>
 </section>
