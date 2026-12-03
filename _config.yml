@@ -1,7 +1,9 @@
-# albertvela.com — site settings (v1.3.1)
+# albertvela.com — site settings (v1.4.0)
 title: Albert Vela III
 url: https://albertvela.com
 timezone: America/Chicago
+# Cloudflare Web Analytics token. Leave empty to keep analytics off.
+cf_beacon_token: "4edc64ac349f4187b9ed9336c7478564"
 permalink: /blog/:title.html
 exclude:
   - README.md
