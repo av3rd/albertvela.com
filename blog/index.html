@@ -1,5 +1,7 @@
+---
+---
 <!doctype html>
-<!-- Albert Vela III — writing index — site v1.2.0 -->
+<!-- Albert Vela III — writing index — site v1.3.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,11 +35,13 @@
   <article>
     <h1>Writing</h1>
     <ul class="posts">
+      {% for post in site.posts %}
       <li>
-        <p class="eyebrow">December 3, 2026</p>
-        <a href="/blog/midwest-clinic-2026.html">Three sessions at The Midwest Clinic 2026</a>
-        <p class="muted">Where to find me in Chicago, December 16–18.</p>
+        <p class="eyebrow">{{ post.date | date: "%B %-d, %Y" }}</p>
+        <a href="{{ post.url }}">{{ post.title | escape }}</a>
+        {% if post.summary %}<p class="muted">{{ post.summary | escape }}</p>{% endif %}
       </li>
+      {% endfor %}
     </ul>
   </article>
 </main>

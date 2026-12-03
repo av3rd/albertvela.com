@@ -1,0 +1,38 @@
+# Pages CMS settings for albertvela.com: the visual editor for blog posts.
+media:
+  input: blog/images
+  output: /blog/images
+
+content:
+  - name: posts
+    label: Blog posts
+    type: collection
+    path: _posts
+    filename: "{year}-{month}-{day}-{primary}.md"
+    format: yaml-frontmatter
+    view:
+      primary: title
+      fields: [title, date]
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: date
+        label: Date
+        type: date
+        required: true
+      - name: summary
+        label: One-line summary
+        type: text
+        description: Shown under the title in post lists and when the link is shared.
+      - name: image
+        label: Top image (optional)
+        type: image
+      - name: image_alt
+        label: Image description
+        type: string
+        description: A short description of the image for people who can't see it.
+      - name: body
+        label: Post
+        type: rich-text
