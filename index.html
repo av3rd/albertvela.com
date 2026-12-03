@@ -1,5 +1,7 @@
+---
+---
 <!doctype html>
-<!-- Albert Vela III — personal landing page — v1.2.0 -->
+<!-- Albert Vela III — personal landing page — v1.3.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -149,9 +151,13 @@ footer.wrap{padding-top:28px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap
   <div class="wrap row">
     <h2>Writing</h2>
     <div class="col">
-      <p class="eyebrow">December 3, 2026</p>
-      <p class="lead-card"><a href="/blog/midwest-clinic-2026.html" style="color:inherit">Three sessions at The Midwest Clinic 2026</a></p>
-      <p class="muted">Where to find me in Chicago, December 16–18.</p>
+      {% for post in site.posts limit:3 %}
+      <div>
+        <p class="eyebrow">{{ post.date | date: "%B %-d, %Y" }}</p>
+        <p class="lead-card"><a href="{{ post.url }}" style="color:inherit">{{ post.title | escape }}</a></p>
+        {% if post.summary %}<p class="muted">{{ post.summary | escape }}</p>{% endif %}
+      </div>
+      {% endfor %}
       <p><a href="/blog/" style="font-weight:600">All writing</a></p>
     </div>
   </div>

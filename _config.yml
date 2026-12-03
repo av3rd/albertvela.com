@@ -1,0 +1,13 @@
+# albertvela.com — site settings (v1.3.0)
+title: Albert Vela III
+url: https://albertvela.com
+timezone: America/Chicago
+permalink: /blog/:title.html
+exclude:
+  - README.md
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post

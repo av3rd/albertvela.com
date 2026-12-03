@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }} — Albert Vela III</title>
+{% if page.summary %}<meta name="description" content="{{ page.summary | escape }}">{% endif %}
+<meta property="og:title" content="{{ page.title | escape }}">
+{% if page.image %}<meta property="og:image" content="{{ site.url }}{{ page.image }}">{% endif %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blog/blog.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/">Albert Vela III</a>
+  <nav aria-label="Site">
+    <a href="/#about">About</a>
+    <a href="/#clinics">Clinics</a>
+    <a href="/blog/">Writing</a>
+    <a href="/#contact">Contact</a>
+  </nav>
+</header>
+
+<main class="wrap layout">
+  <aside class="author">
+    <img src="/headshot.jpg" alt="Portrait of Albert Vela III" width="160" height="160" onerror="this.remove()">
+    <p class="name">Albert Vela III</p>
+    <p class="muted">Music educator and clinician</p>
+    <a class="btn" href="/#contact">Get in touch</a>
+  </aside>
+
+  <article>
+    <p class="eyebrow">{{ page.date | date: "%B %-d, %Y" }}</p>
+    <h1>{{ page.title | escape }}</h1>
+    {% if page.image %}<img class="hero-img" src="{{ page.image }}" alt="{{ page.image_alt | escape }}">{% endif %}
+    <div class="post-body">
+{{ content }}
+    </div>
+    <p class="back"><a href="/blog/">← All writing</a></p>
+  </article>
+</main>
+
+<footer class="wrap foot">
+  <span>© {{ site.time | date: "%Y" }} Albert Vela III</span>
+  <a href="/">Home</a>
+</footer>
+</body>
+</html>
