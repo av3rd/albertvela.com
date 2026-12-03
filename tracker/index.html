@@ -1,0 +1,1649 @@
+---
+layout: null
+---
+<!--
+  =============================================================================
+  APP NAME:    Tracker (Rehearsal Edition)
+  VERSION:     6.3.0
+  FILE NAME:   tracker/index.html (albertvela.com/tracker)
+
+  CREATED:     January 9, 2026
+  UPDATED:     December 3, 2026
+  DEVELOPER:   Albert L. Vela III
+
+  DESCRIPTION:
+  Continuous real-time scoring web app tailored for music rehearsals.
+
+  6.3.0 (December 3, 2026)
+  - NEW: Published at albertvela.com/tracker for anyone to use.
+  - NEW: Real app icon for the browser tab and iPad/iPhone Home Screen
+         (replaces the logo and favicon placeholders).
+  - NEW: Link preview image and description for texts and social posts.
+  - NEW: Link back to albertvela.com; site visitor analytics (visits only,
+         scores and history never leave the device).
+
+  6.2.0 (October 22, 2026)
+  - NEW: "Save Graph" saves the run's graph as a PNG, with label, date and
+         stats on top. iPad/iPhone: opens the share sheet (Save Image puts it
+         in Photos). Mac/PC: downloads straight to Downloads.
+
+  6.1.0 (October 22, 2026)
+  - NEW: Time-weighted average. Every score change is timestamped, so no
+         seconds are lost if the browser pauses or slows timers.
+  - NEW: Per-run graph: score over time, average, low point, optional target.
+  - NEW: Tap a history row to re-open that run's graph; export or delete it.
+  - NEW: Second-by-second CSV export for a single run.
+  - NEW: Optional Target score with % of the run at or above it.
+  - NEW: "Screen stays on" status pill shows when the screen may sleep, and why.
+  - NEW: Step buttons and Shift+Arrow scale with Max Score (1% / 5% of max).
+  - NEW: Slider, layout, step buttons, Max Score and Target are remembered.
+  - NEW: Warning before leaving the page mid-run (where the browser allows it).
+  - FIX: Arrow keys no longer stop working after clicking a checkbox or menu.
+  - FIX: Labels with quotes or < > no longer break the history table.
+  - FIX: Slider knob now centers exactly on its value.
+  - FIX: Scale labels update as soon as Max Score changes.
+  - FIX: CSV export keeps commas in labels and opens cleanly in Excel.
+  - History from 6.0.0 carries over (same storage key).
+
+  6.0.0 (October 20, 2026)
+  - Session Labeling, Screen Wake Lock, Copy to Clipboard, Safari/touch
+    detection, vertical/horizontal slider, step buttons, tap-to-jump.
+
+  DISCLAIMER:  Use at your own risk!
+  =============================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tracker: live rehearsal scoring by Albert Vela III</title>
+    <meta name="description" content="Score your band live with a slider, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
+    <link rel="canonical" href="https://albertvela.com/tracker/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Albert Vela III">
+    <meta property="og:title" content="Tracker: live rehearsal scoring">
+    <meta property="og:description" content="Score your band live with a slider, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
+    <meta property="og:url" content="https://albertvela.com/tracker/">
+    <meta property="og:image" content="https://albertvela.com/tracker/share-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#14171F">
+    <meta name="apple-mobile-web-app-title" content="Tracker">
+
+    <!-- [1] BROWSER TAB + HOME SCREEN ICONS -->
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <style>
+        /* --- CORE CSS STYLES --- */
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px 10px;
+            overscroll-behavior: none;
+        }
+
+        .container {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: fit-content;
+            max-width: 95%;
+            margin: 0 auto;
+        }
+
+        /* --- LOGO & HEADER --- */
+        .app-logo {
+            display: block;
+            margin: 0 auto 10px auto;
+            width: 64px;
+            height: 64px;
+        }
+
+        h1 { margin-bottom: 5px; margin-top: 0; }
+
+        .creation-date {
+            font-size: 0.75em;
+            color: #888;
+            margin: 0 0 4px 0;
+        }
+
+        .disclaimer {
+            font-size: 0.75em;
+            color: #888;
+            margin: 0 0 15px 0;
+            font-style: italic;
+        }
+
+        /* --- VIEW & CONTROL OPTIONS BAR --- */
+        .options-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            background-color: #eef2f5;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #d0d7de;
+            margin-bottom: 20px;
+            font-size: 0.85em;
+        }
+
+        .option-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .option-group select, .option-group input[type="checkbox"] {
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .device-badge {
+            font-size: 0.75em;
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 3px 8px;
+            border-radius: 12px;
+            border: 1px solid #a5d6a7;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        /* --- PAGE LAYOUT MODES --- */
+        .main-workspace {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .main-workspace.layout-horizontal {
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 35px;
+            text-align: center;
+        }
+
+        .left-panel, .right-panel {
+            width: 100%;
+        }
+
+        .main-workspace.layout-horizontal .left-panel {
+            width: auto;
+            min-width: 300px;
+        }
+
+        .main-workspace.layout-horizontal .right-panel {
+            width: auto;
+            min-width: 450px;
+            border-left: 2px solid #eee;
+            padding-left: 30px;
+        }
+
+        /* --- SCORER & STEP BUTTONS WRAPPER --- */
+        .scorer-interactive-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            margin: 25px auto;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* --- VERTICAL SLIDER (Default) --- */
+        .score-guide {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .score-labels {
+            position: relative;
+            height: 250px;
+            width: 45px;
+            margin-right: 15px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .score-labels .label {
+            position: absolute;
+            right: 0;
+            line-height: 1;
+        }
+
+        .indicator-area {
+            height: 250px;
+            width: 30px;
+            position: relative;
+            touch-action: none;
+        }
+
+        #gradientBar {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+            background: linear-gradient(
+                to top,
+                black 0%,
+                red 25%,
+                yellow 50%,
+                lime 75%,
+                green 100%
+            );
+        }
+
+        /* --- HORIZONTAL SLIDER MODE --- */
+        .score-guide.slider-horizontal {
+            flex-direction: column-reverse;
+            margin: 15px auto;
+        }
+
+        .score-guide.slider-horizontal .indicator-area {
+            width: 250px;
+            height: 30px;
+        }
+
+        .score-guide.slider-horizontal #gradientBar {
+            background: linear-gradient(
+                to right,
+                black 0%,
+                red 25%,
+                yellow 50%,
+                lime 75%,
+                green 100%
+            );
+        }
+
+        .score-guide.slider-horizontal .score-labels {
+            width: 250px;
+            height: 25px;
+            margin-right: 0;
+            margin-top: 12px;
+        }
+
+        /* --- DRAGGABLE INDICATOR --- */
+        #draggableIndicator {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: white;
+            cursor: grab;
+            border: 3px solid #333;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            box-sizing: content-box;
+            touch-action: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* --- STEP BUTTONS --- */
+        .step-buttons {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 8px;
+        }
+
+        .step-buttons.hidden {
+            display: none;
+        }
+
+        .scorer-interactive-row.slider-is-horizontal {
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .scorer-interactive-row.slider-is-horizontal .step-buttons {
+            flex-direction: row;
+        }
+
+        .step-btn {
+            padding: 12px 18px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            border: 1px solid #bbb;
+            background-color: #f8f9fa;
+            color: #222;
+            cursor: pointer;
+            min-width: 65px;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.08);
+        }
+
+        .step-btn:active {
+            background-color: #dde2e6;
+            transform: translateY(1px);
+        }
+
+        .step-btn.plus-big { background-color: #e8f5e9; border-color: #81c784; color: #1b5e20; }
+        .step-btn.plus-small { background-color: #f1f8e9; border-color: #aed581; color: #33691e; }
+        .step-btn.minus-small { background-color: #fff3e0; border-color: #ffb74d; color: #e65100; }
+        .step-btn.minus-big { background-color: #ffebee; border-color: #e57373; color: #b71c1c; }
+
+        /* --- SETTINGS & CONTROLS --- */
+        .settings-area {
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            display: inline-block;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .settings-row {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .settings-row:last-child { margin-bottom: 0; }
+
+        .settings-area input {
+            padding: 6px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        #maxScoreInput, #targetInput { width: 70px; text-align: center; font-weight: bold; }
+        #sessionLabelInput { width: 150px; }
+        .muted { color: #888; font-size: 0.85em; }
+
+        .controls button {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* --- SCREEN-ON STATUS PILL --- */
+        .controls .wake-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin: 6px 0 2px 0;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: bold;
+            border: 1px solid #d0d7de;
+            background: #f4f6f8;
+            color: #555;
+            cursor: default;
+        }
+        .wake-pill::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            flex: none;
+        }
+        .controls .wake-pill.on { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+        .controls .wake-pill.warn { background: #fff8e1; border-color: #ffcc80; color: #b45309; }
+        .controls .wake-pill.actionable { cursor: pointer; }
+
+        .instructions {
+            font-size: 0.85em;
+            color: #333;
+            margin-top: 15px;
+            line-height: 1.4;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #eee;
+            text-align: left;
+            max-width: 340px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* --- RESULTS / RUN PANEL --- */
+        .run-panel { text-align: center; margin-bottom: 15px; }
+        .run-panel h3 { margin: 0 0 4px 0; }
+        .run-meta { color: #555; font-size: 0.9em; margin: 0 0 10px 0; }
+
+        .stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-chip {
+            background: #f4f6f8;
+            border: 1px solid #d0d7de;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 13px;
+            color: #444;
+            white-space: nowrap;
+        }
+        .stat-chip strong { color: #222; }
+        .stat-chip.avg { background: #eef3ff; border-color: #b3c7f7; }
+        .stat-chip.avg strong { color: #1d4ed8; }
+        .stat-chip.low strong { color: #c62828; }
+        .stat-chip.target { background: #e8f5e9; border-color: #a5d6a7; }
+        .stat-chip.target strong { color: #2e7d32; }
+
+        .run-graph svg {
+            display: block;
+            width: 600px;
+            max-width: 100%;
+            height: auto;
+            margin: 0 auto;
+        }
+        .run-note { color: #777; font-style: italic; font-size: 0.9em; padding: 20px 0; margin: 0; }
+
+        .run-actions { margin-top: 8px; }
+        .run-actions button {
+            margin: 0 5px;
+            padding: 7px 14px;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            background: #f8f9fa;
+            font-size: 14px;
+            touch-action: manipulation;
+        }
+        .run-actions button:disabled { opacity: 0.5; cursor: default; }
+        .run-actions .primary { background: #17a2b8; border-color: #138496; color: white; font-weight: bold; }
+        .run-actions .primary.done { background: #28a745; border-color: #218838; }
+        .run-actions .danger { color: #b71c1c; border-color: #e57373; background: #fff5f5; }
+
+        /* --- HISTORY TABLE --- */
+        .history-section { margin-top: 10px; text-align: center; }
+        .history-controls { margin-bottom: 10px; }
+        .history-controls button {
+            margin: 0 5px; padding: 8px 15px; cursor: pointer; border-radius: 4px; border: 1px solid #ccc;
+        }
+        .history-hint { font-size: 0.8em; color: #888; margin: 0 0 4px 0; }
+
+        .table-wrapper {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: center; white-space: nowrap; }
+        th { background-color: #f2f2f2; position: sticky; top: 0; z-index: 2;}
+        .label-col { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+        #historyBody tr { cursor: pointer; }
+        #historyBody tr:hover { background-color: #f7fafc; }
+        #historyBody tr.selected { background-color: #e3f2fd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- [2] PROGRAM LOGO -->
+        <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
+
+        <h1>Tracker 6.3.0</h1>
+        <p class="creation-date">Created: January 9, 2026 | Updated: December 3, 2026</p>
+        <p class="disclaimer">Developed by <a href="/" style="color: inherit;">Albert L. Vela III</a>. Use at your own risk!</p>
+
+        <!-- Auto-detected Device Notice -->
+        <div id="deviceBadge" class="device-badge" style="display: none;"></div>
+
+        <!-- VIEW OPTIONS -->
+        <div class="options-bar">
+            <div class="option-group">
+                <label for="sliderOrientSelect"><strong>Slider:</strong></label>
+                <select id="sliderOrientSelect">
+                    <option value="vertical">Vertical (Up/Down)</option>
+                    <option value="horizontal">Horizontal (Left/Right)</option>
+                </select>
+            </div>
+
+            <div class="option-group">
+                <label for="pageLayoutSelect"><strong>Page Layout:</strong></label>
+                <select id="pageLayoutSelect">
+                    <option value="vertical">Vertical Stack</option>
+                    <option value="horizontal">Horizontal (Side-by-Side)</option>
+                </select>
+            </div>
+
+            <div class="option-group">
+                <input type="checkbox" id="toggleButtonsCheck" checked>
+                <label for="toggleButtonsCheck"><strong>Show Step Buttons</strong></label>
+            </div>
+        </div>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="main-workspace" id="mainWorkspace">
+
+            <!-- LEFT PANEL: Scorer & Controls -->
+            <div class="left-panel">
+                <div class="scorer-interactive-row" id="interactiveRow">
+
+                    <div class="score-guide" id="scoreGuide">
+                        <div class="score-labels" id="activeLabels"></div>
+                        <div class="indicator-area" id="indicatorArea">
+                            <div id="gradientBar"></div>
+                            <div id="draggableIndicator"></div>
+                        </div>
+                    </div>
+
+                    <!-- Step sizes are set from Max Score (1% / 5% of max) -->
+                    <div class="step-buttons" id="stepButtonsContainer">
+                        <button type="button" class="step-btn minus-big" data-dir="-1" data-size="big">-5</button>
+                        <button type="button" class="step-btn minus-small" data-dir="-1" data-size="small">-1</button>
+                        <button type="button" class="step-btn plus-small" data-dir="1" data-size="small">+1</button>
+                        <button type="button" class="step-btn plus-big" data-dir="1" data-size="big">+5</button>
+                    </div>
+
+                </div>
+
+                <div class="controls">
+                    <div class="settings-area">
+                        <div class="settings-row">
+                            <label for="maxScoreInput">Max Score:</label>
+                            <input type="number" id="maxScoreInput" value="100" min="10" inputmode="numeric">
+                        </div>
+                        <div class="settings-row">
+                            <label for="targetInput">Target <span class="muted">(optional)</span>:</label>
+                            <input type="number" id="targetInput" placeholder="e.g., 80" min="0" inputmode="decimal">
+                        </div>
+                        <div class="settings-row">
+                            <label for="sessionLabelInput">Session Label:</label>
+                            <input type="text" id="sessionLabelInput" placeholder="e.g., Mvt 2 Rep 1" maxlength="40">
+                        </div>
+                    </div>
+
+                    <p style="font-size: 1.15em; margin: 8px 0;">Current Score: <strong id="currentScore">50</strong></p>
+                    <p style="margin: 8px 0;">Duration: <strong id="timerDisplay">00:00:00</strong></p>
+
+                    <button id="startButton" style="background-color: #28a745; color: white; font-weight: bold;">Start Tracking</button>
+                    <button id="stopButton" disabled>Stop Tracking</button>
+
+                    <div>
+                        <button type="button" id="wakePill" class="wake-pill">Screen stays on during runs</button>
+                    </div>
+
+                    <div class="instructions">
+                        <strong>Instructions:</strong>
+                        <ul style="margin: 5px 0; padding-left: 20px;">
+                            <li>Set <strong>Max Score</strong>, and optionally a <strong>Target</strong> &amp; <strong>Label</strong>.</li>
+                            <li>Press <strong>Start</strong>. The pill below Start shows whether the screen will stay on.</li>
+                            <li>Drag/Tap the slider, tap the <strong>step buttons</strong>, <strong>OR</strong> use Arrow Keys (Shift = big step).</li>
+                            <li>Press <strong>Stop</strong> to save. Tap any run in <strong>History</strong> to see its graph.</li>
+                            <li><strong>Save Graph</strong> keeps a PNG. On iPad, choose <em>Save Image</em> to put it in Photos.</li>
+                            <li><em>iPad tip:</em> Add this page to your Home Screen so Safari doesn't clear your history.</li>
+                        </ul>
+                    </div>
+
+                    <p id="status">Status: Ready to start.</p>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Results & History -->
+            <div class="right-panel">
+                <div id="results"></div>
+
+                <div class="history-section">
+                    <h2>Session History</h2>
+                    <div class="history-controls">
+                        <button id="copyBtn" style="background-color: #17a2b8; color: white;">Copy History</button>
+                        <button id="exportBtn" style="background-color: #007bff; color: white;">Export CSV</button>
+                        <button id="clearBtn" style="background-color: #dc3545; color: white;">Clear History</button>
+                    </div>
+                    <p class="history-hint" id="historyHint" style="display: none;">Tap a run to see its graph.</p>
+                    <div class="table-wrapper">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Label</th>
+                                    <th>Scale</th>
+                                    <th>Start</th>
+                                    <th>End</th>
+                                    <th>Duration</th>
+                                    <th>Avg Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- DOM ELEMENTS ---
+        const scoreDisplay = document.getElementById('currentScore');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const statusDisplay = document.getElementById('status');
+        const resultsArea = document.getElementById('results');
+        const wakePill = document.getElementById('wakePill');
+
+        const maxScoreInput = document.getElementById('maxScoreInput');
+        const targetInput = document.getElementById('targetInput');
+        const sessionLabelInput = document.getElementById('sessionLabelInput');
+
+        const activeLabels = document.getElementById('activeLabels');
+        const historyBody = document.getElementById('historyBody');
+        const historyHint = document.getElementById('historyHint');
+        const copyBtn = document.getElementById('copyBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        const gradientBar = document.getElementById('gradientBar');
+        const draggableIndicator = document.getElementById('draggableIndicator');
+        const scoreGuide = document.getElementById('scoreGuide');
+        const interactiveRow = document.getElementById('interactiveRow');
+        const mainWorkspace = document.getElementById('mainWorkspace');
+
+        const sliderOrientSelect = document.getElementById('sliderOrientSelect');
+        const pageLayoutSelect = document.getElementById('pageLayoutSelect');
+        const toggleButtonsCheck = document.getElementById('toggleButtonsCheck');
+        const stepButtonsContainer = document.getElementById('stepButtonsContainer');
+        const stepButtons = document.querySelectorAll('.step-btn');
+        const deviceBadge = document.getElementById('deviceBadge');
+
+        // --- CONSTANTS ---
+        const APP_VERSION = '6.3.0';
+        const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
+        const PREFS_KEY = 'trackerPrefsV6';
+        const BAR_LENGTH_PX = 250;
+        const PNG_SCALE = 2;       // Saved graph is 2x for sharp text on slides and Retina screens
+        let IS_TOUCH = false;      // iPad/iPhone/touch: Save Graph opens the share sheet
+
+        // --- STATE VARIABLES ---
+        let SCORE_MAX = 100;
+        let currentScore = 50;
+        let sliderOrientation = 'vertical';
+        let isDragging = false;
+
+        // While tracking: { startMs, startDate, target, events: [{ t: msSinceStart, s: score }] }
+        // Every score change is timestamped, so the average is weighted by real time
+        // even if the browser pauses timers (screen sleep, background tab).
+        let run = null;
+        let timerInterval = null;
+        let wakeLock = null;       // Screen Wake Lock sentinel
+        let selectedIndex = null;  // History row shown in the results panel
+
+        // --- SMALL HELPERS ---
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function formatHMS(ms) {
+            const total = Math.floor(ms / 1000);
+            return `${pad2(Math.floor(total / 3600))}:${pad2(Math.floor(total / 60) % 60)}:${pad2(total % 60)}`;
+        }
+
+        // 75 -> "1:15", 3725 -> "1:02:05"
+        function formatClock(sec) {
+            sec = Math.floor(sec);
+            const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+            return h ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
+        }
+
+        function fmtNum(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+
+        function fileStamp(ms) {
+            const d = new Date(ms);
+            return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+        }
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text != null) node.textContent = text;
+            return node;
+        }
+
+        function blurActive() {
+            const a = document.activeElement;
+            if (a && a !== document.body && typeof a.blur === 'function') a.blur();
+        }
+
+        // --- SCREEN WAKE LOCK + STATUS PILL ---
+        const WAKE_STATES = {
+            ready:       { cls: '',     text: 'Screen stays on during runs' },
+            on:          { cls: 'on',   text: 'Screen stays on ✓' },
+            insecure:    { cls: 'warn', text: 'Screen may sleep: open this page over HTTPS' },
+            unsupported: { cls: 'warn', text: 'Screen may sleep: not supported in this browser' },
+            blocked:     { cls: 'warn', text: 'Screen may sleep – tap to retry' }
+        };
+        let wakeState = 'ready';
+
+        function setWake(state) {
+            wakeState = state;
+            const info = WAKE_STATES[state];
+            wakePill.className = 'wake-pill' + (info.cls ? ' ' + info.cls : '') + (state === 'blocked' ? ' actionable' : '');
+            wakePill.textContent = info.text;
+        }
+
+        function wakeAvailability() {
+            if (!window.isSecureContext) return 'insecure';
+            if (!('wakeLock' in navigator)) return 'unsupported';
+            return 'ready';
+        }
+
+        async function requestWakeLock() {
+            const avail = wakeAvailability();
+            if (avail !== 'ready') { setWake(avail); return; }
+            try {
+                const sentinel = await navigator.wakeLock.request('screen');
+                if (!run) { sentinel.release().catch(() => {}); return; } // Run ended while waiting
+                wakeLock = sentinel;
+                setWake('on');
+                sentinel.addEventListener('release', () => {
+                    if (wakeLock === sentinel) wakeLock = null;
+                    if (!run) {
+                        setWake(wakeAvailability());
+                    } else if (document.visibilityState === 'visible') {
+                        setWake('blocked'); // System let go while we're still on screen
+                    }
+                    // If hidden, visibilitychange below re-requests on return
+                });
+            } catch (err) {
+                wakeLock = null;
+                setWake(run ? 'blocked' : wakeAvailability());
+                console.log(`Wake Lock Error: ${err.name}, ${err.message}`);
+            }
+        }
+
+        function releaseWakeLock() {
+            const sentinel = wakeLock;
+            wakeLock = null;
+            if (sentinel) sentinel.release().catch(() => {});
+            setWake(wakeAvailability());
+        }
+
+        // Re-acquire wake lock when returning to the tab mid-run
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && run && !wakeLock) requestWakeLock();
+        });
+
+        wakePill.addEventListener('click', () => {
+            if (wakeState === 'blocked' && run) requestWakeLock();
+        });
+
+        // --- TOUCH / iPAD DETECTION (badge only; step buttons follow the checkbox) ---
+        function detectEnvironment() {
+            const ua = navigator.userAgent;
+            const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+            const isIPad = isTouchDevice && ( /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) );
+            IS_TOUCH = isTouchDevice;
+
+            if (isTouchDevice) {
+                deviceBadge.style.display = 'inline-block';
+                deviceBadge.textContent = isIPad
+                    ? 'iPad / Touch Mode Active (Touch-Lock On)'
+                    : 'Touch Mode Active (Touch-Lock On)';
+            }
+        }
+
+        // --- PREFERENCES (remembered between visits) ---
+        function loadPrefs() {
+            try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({
+                    slider: sliderOrientation,
+                    layout: pageLayoutSelect.value,
+                    buttons: toggleButtonsCheck.checked,
+                    max: SCORE_MAX,
+                    target: targetInput.value
+                }));
+            } catch (e) { /* Storage blocked: settings just won't persist */ }
+        }
+
+        // --- CORE MATH LOGIC ---
+        function knobRadius() {
+            // Includes the 3px border so the knob's center sits exactly on the value
+            return (draggableIndicator.offsetWidth || 31) / 2;
+        }
+
+        function positionToScore(visualDistPx, barLength) {
+            const clampedPx = Math.max(0, Math.min(barLength, visualDistPx));
+            return Math.round((clampedPx / barLength) * SCORE_MAX);
+        }
+
+        function scoreToPosition(score, barLength) {
+            return (score / SCORE_MAX) * barLength - knobRadius();
+        }
+
+        function positionKnob() {
+            const posPx = scoreToPosition(currentScore, BAR_LENGTH_PX);
+            if (sliderOrientation === 'horizontal') {
+                draggableIndicator.style.bottom = 'auto';
+                draggableIndicator.style.top = '50%';
+                draggableIndicator.style.left = `${posPx}px`;
+                draggableIndicator.style.transform = 'translateY(-50%)';
+            } else {
+                draggableIndicator.style.left = '50%';
+                draggableIndicator.style.top = 'auto';
+                draggableIndicator.style.bottom = `${posPx}px`;
+                draggableIndicator.style.transform = 'translateX(-50%)';
+            }
+        }
+
+        function setScore(newScore) {
+            const clamped = Math.max(0, Math.min(SCORE_MAX, Math.round(newScore)));
+            currentScore = clamped;
+            scoreDisplay.textContent = clamped;
+            positionKnob();
+            if (run) recordScore(clamped);
+        }
+
+        function recordScore(score) {
+            const t = Date.now() - run.startMs;
+            const last = run.events[run.events.length - 1];
+            if (last.s === score) return;
+            if (last.t >= t) { last.s = score; } else { run.events.push({ t, s: score }); }
+        }
+
+        // Step sizes follow Max Score: 1% and 5% (0-100 -> 1/5, 0-1000 -> 10/50, 0-10 -> 1/2)
+        function stepSizes() {
+            const small = Math.max(1, Math.round(SCORE_MAX / 100));
+            const big = Math.max(small * 2, Math.round(SCORE_MAX / 20));
+            return { small, big };
+        }
+
+        function updateStepButtons() {
+            const sizes = stepSizes();
+            stepButtons.forEach(btn => {
+                const dir = parseInt(btn.dataset.dir, 10);
+                const n = sizes[btn.dataset.size];
+                btn.textContent = `${dir > 0 ? '+' : '-'}${n}`;
+            });
+        }
+
+        // --- DYNAMIC LABELS ---
+        function updateLabels(newMax) {
+            const v100 = newMax;
+            const v75 = Math.round(newMax * 0.75);
+            const v50 = Math.round(newMax * 0.50);
+            const v25 = Math.round(newMax * 0.25);
+            const v0 = 0;
+
+            if (sliderOrientation === 'horizontal') {
+                activeLabels.innerHTML = `
+                    <span class="label" style="left: 0%; top: 0; right: auto; transform: translateX(-50%);">${v0}</span>
+                    <span class="label" style="left: 25%; top: 0; right: auto; transform: translateX(-50%);">${v25}</span>
+                    <span class="label" style="left: 50%; top: 0; right: auto; transform: translateX(-50%);">${v50}</span>
+                    <span class="label" style="left: 75%; top: 0; right: auto; transform: translateX(-50%);">${v75}</span>
+                    <span class="label" style="left: 100%; top: 0; right: auto; transform: translateX(-50%);">${v100}</span>
+                `;
+            } else {
+                activeLabels.innerHTML = `
+                    <span class="label" style="top: 0; transform: translateY(-50%);">${v100}</span>
+                    <span class="label" style="top: 25%; transform: translateY(-50%);">${v75}</span>
+                    <span class="label" style="top: 50%; transform: translateY(-50%);">${v50}</span>
+                    <span class="label" style="top: 75%; transform: translateY(-50%);">${v25}</span>
+                    <span class="label" style="bottom: 0; transform: translateY(50%);">${v0}</span>
+                `;
+            }
+        }
+
+        // --- OPTION BAR ---
+        function applySliderOrientation(value) {
+            sliderOrientation = value === 'horizontal' ? 'horizontal' : 'vertical';
+            sliderOrientSelect.value = sliderOrientation;
+            scoreGuide.classList.toggle('slider-horizontal', sliderOrientation === 'horizontal');
+            interactiveRow.classList.toggle('slider-is-horizontal', sliderOrientation === 'horizontal');
+            updateLabels(SCORE_MAX);
+            positionKnob();
+        }
+
+        function applyLayout(value) {
+            pageLayoutSelect.value = value === 'horizontal' ? 'horizontal' : 'vertical';
+            mainWorkspace.classList.toggle('layout-horizontal', pageLayoutSelect.value === 'horizontal');
+        }
+
+        function applyStepButtons(show) {
+            toggleButtonsCheck.checked = !!show;
+            stepButtonsContainer.classList.toggle('hidden', !show);
+        }
+
+        // After using a menu or checkbox, hand focus back so Arrow Keys move the score
+        sliderOrientSelect.addEventListener('change', (e) => { applySliderOrientation(e.target.value); savePrefs(); blurActive(); });
+        pageLayoutSelect.addEventListener('change', (e) => { applyLayout(e.target.value); savePrefs(); blurActive(); });
+        toggleButtonsCheck.addEventListener('change', (e) => { applyStepButtons(e.target.checked); savePrefs(); blurActive(); });
+
+        // --- MAX SCORE & TARGET ---
+        function applyMax(newMax) {
+            if (!(newMax >= 1)) return;
+            const fraction = SCORE_MAX > 0 ? currentScore / SCORE_MAX : 0.5;
+            SCORE_MAX = newMax;
+            maxScoreInput.value = newMax;
+            updateLabels(SCORE_MAX);
+            updateStepButtons();
+            setScore(Math.round(fraction * SCORE_MAX));
+            validateTarget();
+        }
+
+        maxScoreInput.addEventListener('change', () => {
+            if (run) return;
+            const v = parseInt(maxScoreInput.value, 10);
+            if (v >= 1) applyMax(v); else maxScoreInput.value = SCORE_MAX;
+            savePrefs();
+        });
+
+        function readTarget() {
+            const v = parseFloat(targetInput.value);
+            return (v > 0 && v <= SCORE_MAX) ? v : null;
+        }
+
+        function validateTarget() {
+            if (targetInput.value !== '' && readTarget() === null) targetInput.value = '';
+        }
+
+        targetInput.addEventListener('change', () => { validateTarget(); savePrefs(); });
+
+        // --- STEP BUTTON LISTENERS ---
+        stepButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const dir = parseInt(btn.dataset.dir, 10);
+                setScore(currentScore + dir * stepSizes()[btn.dataset.size]);
+            });
+        });
+
+        // --- UNIFIED MOUSE & TOUCH SLIDER LOGIC ---
+        function handlePointerCoordinate(clientX, clientY) {
+            const rect = gradientBar.getBoundingClientRect();
+            const distFromZero = sliderOrientation === 'horizontal'
+                ? clientX - rect.left
+                : rect.bottom - clientY;
+            setScore(positionToScore(distFromZero, BAR_LENGTH_PX));
+        }
+
+        draggableIndicator.addEventListener('mousedown', () => { isDragging = true; draggableIndicator.style.cursor = 'grabbing'; });
+        gradientBar.addEventListener('mousedown', (e) => { isDragging = true; handlePointerCoordinate(e.clientX, e.clientY); });
+        document.addEventListener('mouseup', () => { isDragging = false; draggableIndicator.style.cursor = 'grab'; });
+        document.addEventListener('mousemove', (e) => { if (isDragging) handlePointerCoordinate(e.clientX, e.clientY); });
+
+        draggableIndicator.addEventListener('touchstart', (e) => { isDragging = true; e.preventDefault(); }, { passive: false });
+        gradientBar.addEventListener('touchstart', (e) => { isDragging = true; handlePointerCoordinate(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+        document.addEventListener('touchend', () => { isDragging = false; });
+        document.addEventListener('touchcancel', () => { isDragging = false; });
+        document.addEventListener('touchmove', (e) => { if (isDragging) { e.preventDefault(); handlePointerCoordinate(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+
+        // --- KEYBOARD CONTROLS ---
+        function isTypingField(node) {
+            if (!node || node.disabled) return false;
+            if (node.isContentEditable || node.tagName === 'TEXTAREA') return true;
+            if (node.tagName !== 'INPUT') return false;
+            return ['text', 'number', 'search', 'email', 'url', 'tel', 'password'].includes((node.type || '').toLowerCase());
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const isArrowKey = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key);
+            if (!isArrowKey) return;
+            if (isTypingField(document.activeElement)) return; // Let arrows move the text cursor
+
+            e.preventDefault();
+            const sizes = stepSizes();
+            const step = e.shiftKey ? sizes.big : sizes.small;
+            const dir = (e.key === 'ArrowUp' || e.key === 'ArrowRight') ? 1 : -1;
+            setScore(currentScore + dir * step);
+        });
+
+        // --- TRACKING & TIMER LOGIC ---
+        function updateTimerDisplay() {
+            if (run) timerDisplay.textContent = formatHMS(Date.now() - run.startMs);
+        }
+
+        function setInputsLocked(locked) {
+            startButton.disabled = locked;
+            stopButton.disabled = !locked;
+            maxScoreInput.disabled = locked;
+            targetInput.disabled = locked;
+            sessionLabelInput.disabled = locked;
+        }
+
+        startButton.addEventListener('click', () => {
+            if (run) return;
+            blurActive(); // Keeps Arrow Keys working after typing a label
+
+            const inputVal = parseInt(maxScoreInput.value, 10);
+            applyMax(inputVal >= 1 ? inputVal : 100);
+            savePrefs();
+
+            setScore(Math.round(SCORE_MAX * 0.75));
+
+            const now = Date.now();
+            run = {
+                startMs: now,
+                startDate: new Date(now),
+                target: readTarget(),
+                events: [{ t: 0, s: currentScore }]
+            };
+
+            requestWakeLock(); // Keep the screen awake for the run
+
+            timerDisplay.textContent = '00:00:00';
+            timerInterval = setInterval(updateTimerDisplay, 250);
+            statusDisplay.textContent = `Status: Tracking started at ${run.startDate.toLocaleTimeString()}.`;
+
+            setInputsLocked(true);
+            selectedIndex = null;
+            resultsArea.textContent = '';
+            [...historyBody.children].forEach(tr => tr.classList.remove('selected'));
+        });
+
+        stopButton.addEventListener('click', () => {
+            if (!run) return;
+            const durMs = Date.now() - run.startMs;
+            const finished = run;
+            run = null;
+
+            clearInterval(timerInterval); timerInterval = null;
+            releaseWakeLock();
+            setInputsLocked(false);
+            timerDisplay.textContent = formatHMS(durMs);
+
+            const stopDate = new Date(finished.startMs + durMs);
+
+            if (durMs < 1000) {
+                resultsArea.innerHTML = '<p>Run was under 1 second, so it wasn’t saved.</p>';
+                statusDisplay.textContent = `Status: Tracking stopped. Nothing was saved.`;
+                return;
+            }
+
+            const stats = analyzeRun(finished.events, durMs, finished.target);
+            const session = {
+                version: APP_VERSION,
+                id: finished.startMs,
+                date: finished.startDate.toLocaleDateString(),
+                label: sessionLabelInput.value.trim(),
+                scale: SCORE_MAX,
+                startTime: finished.startDate.toLocaleTimeString(),
+                stopTime: stopDate.toLocaleTimeString(),
+                duration: formatHMS(durMs),
+                durationMs: durMs,
+                averageScore: stats.avg.toFixed(2),
+                low: stats.low,
+                lowAt: stats.lowAt,
+                high: stats.high,
+                target: finished.target,
+                aboveTargetPct: stats.aboveTargetPct,
+                series: stats.series
+            };
+
+            const saved = saveSession(session);
+            if (saved) { showRun(0); } else { renderRunPanel(session, null); }
+            statusDisplay.textContent = `Status: Tracking stopped at ${stopDate.toLocaleTimeString()}.`;
+
+            // Let the graph draw before the alert pauses the page
+            setTimeout(() => alert(`SESSION ENDED\n\nAverage Score: ${session.averageScore}`), 80);
+        });
+
+        window.addEventListener('beforeunload', (e) => {
+            if (run) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        // --- RUN ANALYSIS (time-weighted) ---
+        function analyzeRun(events, durMs, target) {
+            let area = 0, aboveMs = 0;
+            const n = Math.ceil(durMs / 1000);
+            const sums = new Array(n).fill(0);
+
+            for (let i = 0; i < events.length; i++) {
+                const s = events[i].s;
+                let a = Math.min(events[i].t, durMs);
+                const b = Math.min(i + 1 < events.length ? events[i + 1].t : durMs, durMs);
+                if (b <= a) continue;
+                area += s * (b - a);
+                if (target != null && s >= target) aboveMs += b - a;
+                // Spread this held score across the seconds it covers
+                while (a < b) {
+                    const k = Math.floor(a / 1000);
+                    const segEnd = Math.min(b, (k + 1) * 1000);
+                    sums[k] += s * (segEnd - a);
+                    a = segEnd;
+                }
+            }
+
+            // One value per second: the time-weighted score within that second
+            const series = sums.map((sum, k) => {
+                const len = Math.min(1000, durMs - k * 1000);
+                return Math.round((sum / len) * 10) / 10;
+            });
+
+            let low = Infinity, high = -Infinity, lowAt = 0;
+            series.forEach((v, k) => {
+                if (v < low) { low = v; lowAt = k; }
+                if (v > high) high = v;
+            });
+
+            return {
+                avg: area / durMs,
+                series,
+                low, lowAt, high,
+                aboveTargetPct: target != null ? Math.round((aboveMs / durMs) * 100) : null
+            };
+        }
+
+        // --- GRAPH (SVG) ---
+        // pxScale sets the SVG's pixel size (used for a sharp 2x PNG); the drawing itself is unchanged
+        function buildGraphSVG(s, pxScale = 1) {
+            const W = 640, H = 250, L = 64, R = 18, T = 16, B = 36;
+            const x0 = L, x1 = W - R, y0 = T, y1 = H - B;
+            const max = s.scale || 100;
+            const series = s.series;
+            const durSec = Math.max((s.durationMs || series.length * 1000) / 1000, 0.001);
+            const X = t => x0 + (Math.min(t, durSec) / durSec) * (x1 - x0);
+            const Y = v => y1 - (Math.max(0, Math.min(max, v)) / max) * (y1 - y0);
+            const f = n => n.toFixed(1);
+            const textStyle = 'font-family="Arial, sans-serif" font-size="12"';
+            let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * pxScale}" height="${H * pxScale}" role="img" aria-label="Score over time">`;
+
+            // Gradient strip on the y-axis, matching the slider
+            svg += `<defs><linearGradient id="trackerBand" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="black"/><stop offset="25%" stop-color="red"/>
+                <stop offset="50%" stop-color="yellow"/><stop offset="75%" stop-color="lime"/>
+                <stop offset="100%" stop-color="green"/></linearGradient></defs>`;
+            svg += `<rect x="${x0 - 16}" y="${y0}" width="9" height="${y1 - y0}" rx="3" fill="url(#trackerBand)"/>`;
+
+            // Horizontal gridlines + scale labels
+            [0, 0.25, 0.5, 0.75, 1].forEach(p => {
+                const y = Y(max * p);
+                svg += `<line x1="${x0}" y1="${f(y)}" x2="${x1}" y2="${f(y)}" stroke="${p === 0 ? '#9ca3af' : '#e5e7eb'}" stroke-width="1"/>`;
+                svg += `<text x="${x0 - 22}" y="${f(y)}" dy="0.35em" text-anchor="end" fill="#555" ${textStyle}>${Math.round(max * p)}</text>`;
+            });
+
+            // Time ticks
+            const tickSteps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+            const tick = tickSteps.find(st => durSec / st <= 6) || 7200;
+            for (let t = 0; t <= durSec + 1e-6; t += tick) {
+                const x = X(t);
+                svg += `<line x1="${f(x)}" y1="${y1}" x2="${f(x)}" y2="${y1 + 4}" stroke="#9ca3af"/>`;
+                svg += `<text x="${f(x)}" y="${y1 + 18}" text-anchor="middle" fill="#555" ${textStyle}>${formatClock(t)}</text>`;
+            }
+
+            // Score line (each second plotted at its midpoint, held to both edges)
+            const pts = [[0, series[0]]];
+            series.forEach((v, k) => pts.push([k + 0.5, v]));
+            pts.push([durSec, series[series.length - 1]]);
+            const linePts = pts.map(([t, v]) => `${f(X(t))},${f(Y(v))}`).join(' ');
+            svg += `<polygon points="${linePts} ${f(X(durSec))},${y1} ${f(X(0))},${y1}" fill="#17a2b8" fill-opacity="0.13"/>`;
+            svg += `<polyline points="${linePts}" fill="none" stroke="#222" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+            // Label placed above its line, or below if it would hit the top
+            const labelY = y => (y - 7 < y0 + 8) ? y + 16 : y - 7;
+
+            const avg = parseFloat(s.averageScore);
+            const ay = Y(avg);
+
+            // Target line (optional). If it sits just under the average, label it below its line.
+            if (s.target != null) {
+                const ty = Y(s.target);
+                const tLabelY = (ty >= ay && ty - ay < 18 && ty + 16 < y1) ? ty + 16 : labelY(ty);
+                svg += `<line x1="${x0}" y1="${f(ty)}" x2="${x1}" y2="${f(ty)}" stroke="#2e7d32" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+                svg += `<text x="${x0 + 6}" y="${f(tLabelY)}" fill="#2e7d32" font-weight="bold" ${textStyle}>Target ${fmtNum(s.target)}</text>`;
+            }
+
+            // Average line
+            svg += `<line x1="${x0}" y1="${f(ay)}" x2="${x1}" y2="${f(ay)}" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="7 5"/>`;
+            svg += `<text x="${x1 - 4}" y="${f(labelY(ay))}" text-anchor="end" fill="#1d4ed8" font-weight="bold" ${textStyle}>Avg ${avg.toFixed(2)}</text>`;
+
+            // Low point
+            if (s.low != null && s.lowAt != null) {
+                const lx = X(s.lowAt + 0.5), ly = Y(s.low);
+                const anchor = lx > x1 - 45 ? 'end' : (lx < x0 + 45 ? 'start' : 'middle');
+                const ty = ly < y1 - 22 ? ly + 19 : ly - 10;
+                svg += `<circle cx="${f(lx)}" cy="${f(ly)}" r="4.5" fill="#dc3545" stroke="white" stroke-width="1.5"/>`;
+                svg += `<text x="${f(lx)}" y="${f(ty)}" text-anchor="${anchor}" fill="#c62828" font-weight="bold" ${textStyle}>Low ${fmtNum(s.low)}</text>`;
+            }
+
+            svg += `</svg>`;
+            return svg;
+        }
+
+        // --- RESULTS PANEL ---
+        // Stats shown as chips on screen and in the saved PNG
+        const CHIP_STYLES = {
+            avg:     { bg: '#eef3ff', border: '#b3c7f7', value: '#1d4ed8' },
+            low:     { bg: '#f4f6f8', border: '#d0d7de', value: '#c62828' },
+            target:  { bg: '#e8f5e9', border: '#a5d6a7', value: '#2e7d32' },
+            plain:   { bg: '#f4f6f8', border: '#d0d7de', value: '#222222' }
+        };
+
+        function runStats(s) {
+            const stats = [{ label: 'Average', value: String(s.averageScore), kind: 'avg' }];
+            if (s.low != null) stats.push({ label: 'Low', value: s.lowAt != null ? `${fmtNum(s.low)} at ${formatClock(s.lowAt)}` : fmtNum(s.low), kind: 'low' });
+            if (s.high != null) stats.push({ label: 'High', value: fmtNum(s.high), kind: 'plain' });
+            if (s.target != null && s.aboveTargetPct != null) stats.push({ label: `At/above ${fmtNum(s.target)}`, value: `${s.aboveTargetPct}% of run`, kind: 'target' });
+            stats.push({ label: 'Duration', value: s.duration, kind: 'plain' });
+            return stats;
+        }
+
+        function runMetaLine(s) {
+            return `${s.date}, ${s.startTime} – ${s.stopTime}`;
+        }
+
+        function chip(label, value, kind) {
+            const c = el('span', 'stat-chip' + (kind && kind !== 'plain' ? ' ' + kind : ''));
+            c.appendChild(document.createTextNode(label + ': '));
+            c.appendChild(el('strong', null, value));
+            return c;
+        }
+
+        function renderRunPanel(s, index) {
+            resultsArea.textContent = '';
+            const panel = el('div', 'run-panel');
+            panel.appendChild(el('h3', null, `Tracking Results (Scale 0-${s.scale || 100})`));
+
+            const meta = [];
+            if (s.label) meta.push(s.label);
+            meta.push(runMetaLine(s));
+            panel.appendChild(el('p', 'run-meta', meta.join('  ·  ')));
+
+            const stats = el('div', 'stats-row');
+            runStats(s).forEach(st => stats.appendChild(chip(st.label, st.value, st.kind)));
+            panel.appendChild(stats);
+
+            const hasSeries = Array.isArray(s.series) && s.series.length > 0;
+            const graph = el('div', 'run-graph');
+            if (hasSeries) {
+                graph.innerHTML = buildGraphSVG(s);
+            } else {
+                graph.appendChild(el('p', 'run-note', 'No graph for this run (recorded before 6.1.0, or saved while storage was full).'));
+            }
+            panel.appendChild(graph);
+
+            const actions = el('div', 'run-actions');
+
+            if (hasSeries) {
+                const saveBtn = el('button', 'primary', 'Save Graph (PNG)');
+                saveBtn.type = 'button';
+                // Build the PNG now, so tapping Save can open the iPad share sheet right away
+                // (Safari only allows the share sheet straight from a tap)
+                let pngBlob = null;
+                const pngReady = renderGraphPNG(s)
+                    .then(b => (pngBlob = b))
+                    .catch(err => { console.log('Graph image error:', err); return null; });
+                saveBtn.addEventListener('click', async () => {
+                    const blob = pngBlob || await pngReady;
+                    if (!blob) { alert("Sorry, this browser couldn't create the image."); return; }
+                    saveGraphImage(blob, graphFileName(s), saveBtn);
+                });
+                actions.appendChild(saveBtn);
+            }
+
+            if (index != null) {
+                const exportRunBtn = el('button', null, 'Export This Run (per second)');
+                exportRunBtn.type = 'button';
+                exportRunBtn.disabled = !hasSeries;
+                exportRunBtn.addEventListener('click', () => exportRunCSV(s));
+                const deleteBtn = el('button', 'danger', 'Delete Run');
+                deleteBtn.type = 'button';
+                deleteBtn.addEventListener('click', () => deleteRun(index));
+                actions.appendChild(exportRunBtn);
+                actions.appendChild(deleteBtn);
+            }
+
+            if (actions.children.length) panel.appendChild(actions);
+            resultsArea.appendChild(panel);
+        }
+
+        // --- SAVE GRAPH AS PNG ---
+        function loadSVGImage(svgString) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Graph image failed to load'));
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+            });
+        }
+
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        // Label, date and stat chips on top, then the graph, on a white card
+        async function renderGraphPNG(s) {
+            const S = PNG_SCALE;
+            const img = await loadSVGImage(buildGraphSVG(s, S));
+            const FONT = 'Arial, Helvetica, sans-serif';
+            const W = 680, PAD = 20, GRAPH_W = 640, GRAPH_H = 250;
+            const CHIP_H = 26, CHIP_GAP = 8, CHIP_PAD_X = 11;
+
+            const canvas = document.createElement('canvas');
+            let ctx = canvas.getContext('2d');
+
+            // Lay out the chips in centered rows that fit the width
+            const chips = runStats(s).map(st => {
+                ctx.font = `13px ${FONT}`;
+                const labelW = ctx.measureText(st.label + ': ').width;
+                ctx.font = `bold 13px ${FONT}`;
+                const valueW = ctx.measureText(st.value).width;
+                return { ...st, labelW, w: labelW + valueW + CHIP_PAD_X * 2 };
+            });
+            const rows = [[]];
+            let rowW = 0;
+            chips.forEach(c => {
+                const needed = rowW ? rowW + CHIP_GAP + c.w : c.w;
+                if (needed > W - PAD * 2 && rows[rows.length - 1].length) { rows.push([]); rowW = 0; }
+                rows[rows.length - 1].push(c);
+                rowW = rowW ? rowW + CHIP_GAP + c.w : c.w;
+            });
+
+            const titleY = PAD + 20;
+            const metaY = titleY + 24;
+            const chipsTop = metaY + 16;
+            const graphTop = chipsTop + rows.length * (CHIP_H + CHIP_GAP) + 6;
+            const H = graphTop + GRAPH_H + 26;
+
+            canvas.width = W * S;
+            canvas.height = H * S;
+            ctx = canvas.getContext('2d');
+            ctx.scale(S, S);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            // Title + date line
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = '#111111';
+            ctx.font = `bold 20px ${FONT}`;
+            ctx.fillText(s.label || 'Tracking Results', W / 2, titleY);
+            ctx.fillStyle = '#555555';
+            ctx.font = `13px ${FONT}`;
+            ctx.fillText(`${runMetaLine(s)}  ·  Scale 0-${s.scale || 100}`, W / 2, metaY);
+
+            // Chips
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            rows.forEach((row, r) => {
+                const total = row.reduce((sum, c) => sum + c.w, 0) + CHIP_GAP * (row.length - 1);
+                let x = (W - total) / 2;
+                const y = chipsTop + r * (CHIP_H + CHIP_GAP);
+                row.forEach(c => {
+                    const style = CHIP_STYLES[c.kind] || CHIP_STYLES.plain;
+                    roundRectPath(ctx, x + 0.5, y + 0.5, c.w - 1, CHIP_H - 1, CHIP_H / 2);
+                    ctx.fillStyle = style.bg;
+                    ctx.fill();
+                    ctx.strokeStyle = style.border;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.fillStyle = '#444444';
+                    ctx.font = `13px ${FONT}`;
+                    ctx.fillText(c.label + ': ', x + CHIP_PAD_X, y + CHIP_H / 2 + 0.5);
+                    ctx.fillStyle = style.value;
+                    ctx.font = `bold 13px ${FONT}`;
+                    ctx.fillText(c.value, x + CHIP_PAD_X + c.labelW, y + CHIP_H / 2 + 0.5);
+                    x += c.w + CHIP_GAP;
+                });
+            });
+
+            // Graph
+            ctx.drawImage(img, PAD, graphTop, GRAPH_W, GRAPH_H);
+
+            // Small footer
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = '#aaaaaa';
+            ctx.font = `11px ${FONT}`;
+            ctx.fillText(`Tracker ${APP_VERSION}`, W - PAD, H - 9);
+
+            return new Promise((resolve, reject) => {
+                canvas.toBlob(b => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png');
+            });
+        }
+
+        function fileSlug(label) {
+            return (label || '').replace(/[^A-Za-z0-9-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+        }
+
+        function graphFileName(s) {
+            const slug = fileSlug(s.label);
+            const stamp = s.id ? fileStamp(s.id) : fileStamp(Date.now());
+            return `tracker_graph_${slug ? slug + '_' : ''}${stamp}.png`;
+        }
+
+        function flashButton(btn, text) {
+            const original = btn.textContent;
+            btn.textContent = text;
+            btn.classList.add('done');
+            setTimeout(() => { btn.textContent = original; btn.classList.remove('done'); }, 1800);
+        }
+
+        // iPad/iPhone: share sheet ("Save Image" -> Photos). Mac/PC or no share support: download.
+        function saveGraphImage(blob, filename, btn) {
+            if (IS_TOUCH && typeof navigator.share === 'function' && typeof File === 'function') {
+                const file = new File([blob], filename, { type: 'image/png' });
+                if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                    navigator.share({ files: [file] })
+                        .then(() => flashButton(btn, 'Saved!'))
+                        .catch(err => {
+                            if (err && err.name === 'AbortError') return; // User closed the sheet
+                            downloadBlob(blob, filename);
+                            flashButton(btn, 'Saved!');
+                        });
+                    return;
+                }
+            }
+            downloadBlob(blob, filename);
+            flashButton(btn, 'Saved!');
+        }
+
+        function showRun(index) {
+            const s = loadHistory()[index];
+            if (!s) return;
+            selectedIndex = index;
+            renderRunPanel(s, index);
+            [...historyBody.children].forEach((tr, i) => tr.classList.toggle('selected', i === index));
+        }
+
+        // --- HISTORY STORAGE ---
+        function loadHistory() {
+            try {
+                const h = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                return Array.isArray(h) ? h : [];
+            } catch (e) { return []; }
+        }
+
+        function writeHistory(history) {
+            try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); return true; }
+            catch (e) { return false; }
+        }
+
+        function saveSession(session) {
+            const history = loadHistory();
+            history.unshift(session);
+            if (!writeHistory(history)) {
+                // Storage full: keep the summary, drop this run's graph data
+                const series = session.series;
+                delete session.series;
+                if (!writeHistory(history)) {
+                    session.series = series;
+                    alert("Couldn't save this run: browser storage is full or blocked. Export and clear older runs.");
+                    return false;
+                }
+                alert('Storage is nearly full, so this run was saved without its graph. Export and clear older runs to free space.');
+            }
+            renderHistory();
+            return true;
+        }
+
+        function deleteRun(index) {
+            if (!confirm('Delete this run from history?')) return;
+            const history = loadHistory();
+            history.splice(index, 1);
+            writeHistory(history);
+            selectedIndex = null;
+            resultsArea.textContent = '';
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = loadHistory();
+            historyBody.textContent = '';
+            history.forEach((session, i) => {
+                const row = document.createElement('tr');
+                if (i === selectedIndex) row.classList.add('selected');
+                row.tabIndex = 0;
+
+                const labelText = session.label ? session.label : '-';
+                const cells = [session.date, labelText, `0-${session.scale || 100}`, session.startTime, session.stopTime, session.duration];
+                cells.forEach((text, c) => {
+                    const td = el('td', c === 1 ? 'label-col' : null, text == null ? '' : String(text));
+                    if (c === 1) td.title = labelText;
+                    row.appendChild(td);
+                });
+                const avgCell = el('td');
+                avgCell.appendChild(el('strong', null, session.averageScore));
+                row.appendChild(avgCell);
+
+                row.addEventListener('click', () => showRun(i));
+                row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showRun(i); } });
+                historyBody.appendChild(row);
+            });
+            historyHint.style.display = history.length ? '' : 'none';
+        }
+
+        // --- COPY & EXPORT ---
+        const SUMMARY_HEADERS = ['Date', 'Label', 'Scale', 'Start Time', 'Stop Time', 'Duration', 'Average Score', 'Low', 'High', 'Target', '% At/Above Target'];
+
+        function summaryRow(r) {
+            const opt = v => (v == null ? '' : String(v));
+            return [r.date, r.label || '', `0-${r.scale || 100}`, r.startTime, r.stopTime, r.duration, r.averageScore,
+                    opt(r.low), opt(r.high), opt(r.target), opt(r.aboveTargetPct)];
+        }
+
+        function csvCell(v) {
+            const s = String(v == null ? '' : v);
+            return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        }
+
+        function downloadCSV(csv, filename) {
+            // BOM so Excel reads UTF-8 labels correctly
+            downloadBlob(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }), filename);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+
+        // Copy to Clipboard (tab-separated, pastes straight into Sheets/Excel columns)
+        copyBtn.addEventListener('click', async () => {
+            const history = loadHistory();
+            if (history.length === 0) { alert('No history to copy.'); return; }
+
+            const clean = v => String(v).replace(/[\t\r\n]+/g, ' ');
+            let tsvContent = SUMMARY_HEADERS.join('\t') + '\n';
+            history.forEach(r => { tsvContent += summaryRow(r).map(clean).join('\t') + '\n'; });
+
+            try {
+                await navigator.clipboard.writeText(tsvContent);
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Copied!';
+                copyBtn.style.backgroundColor = '#28a745';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.backgroundColor = '#17a2b8';
+                }, 2000);
+            } catch (err) {
+                alert(window.isSecureContext
+                    ? 'Failed to copy. Your browser may not support clipboard access.'
+                    : 'Copy needs this page to be opened over HTTPS.');
+            }
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const history = loadHistory();
+            if (history.length === 0) { alert('No history to export.'); return; }
+            let csv = SUMMARY_HEADERS.join(',') + '\n';
+            history.forEach(r => { csv += summaryRow(r).map(csvCell).join(',') + '\n'; });
+            downloadCSV(csv, `tracker_v6_${fileStamp(Date.now())}.csv`);
+        });
+
+        function exportRunCSV(s) {
+            if (!Array.isArray(s.series) || !s.series.length) return;
+            let csv = 'Elapsed (s),Elapsed (m:ss),Score\n';
+            s.series.forEach((v, k) => { csv += `${k},${formatClock(k)},${v}\n`; });
+            const slug = fileSlug(s.label);
+            const stamp = s.id ? fileStamp(s.id) : fileStamp(Date.now());
+            downloadCSV(csv, `tracker_run_${slug ? slug + '_' : ''}${stamp}.csv`);
+        }
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Clear history?')) {
+                try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+                selectedIndex = null;
+                resultsArea.textContent = '';
+                renderHistory();
+            }
+        });
+
+        // --- INITIALIZE ON LOAD ---
+        function init() {
+            detectEnvironment();
+            const prefs = loadPrefs();
+
+            const savedMax = parseInt(prefs.max, 10);
+            SCORE_MAX = savedMax >= 1 ? savedMax : 100;
+            maxScoreInput.value = SCORE_MAX;
+            if (prefs.target != null) targetInput.value = prefs.target;
+            validateTarget();
+
+            applySliderOrientation(prefs.slider || 'vertical');
+            applyLayout(prefs.layout || 'vertical');
+            applyStepButtons(prefs.buttons !== false);
+            updateLabels(SCORE_MAX);
+            updateStepButtons();
+            setScore(Math.round(SCORE_MAX * 0.5));
+            setWake(wakeAvailability());
+            renderHistory();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+{% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
+</body>
+</html>
