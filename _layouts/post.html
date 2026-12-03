@@ -38,6 +38,15 @@
     <div class="post-body">
 {{ content }}
     </div>
+    {% assign share_url = site.url | append: page.url | url_encode %}
+    {% assign share_title = page.title | url_encode | replace: "+", "%20" %}
+    <div class="share">
+      <span class="share-label">Share</span>
+      <button type="button" class="share-link" id="copy-link">Copy link</button>
+      <a class="share-link" href="mailto:?subject={{ share_title }}&amp;body={{ share_url }}">Email</a>
+      <a class="share-link" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url }}" target="_blank" rel="noopener">Facebook</a>
+      <a class="share-link" href="https://www.linkedin.com/sharing/share-offsite/?url={{ share_url }}" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
     <p class="back"><a href="/blog/">← All writing</a></p>
   </article>
 </main>
@@ -46,5 +55,18 @@
   <span>© {{ site.time | date: "%Y" }} Albert Vela III</span>
   <a href="/">Home</a>
 </footer>
+<script>
+(function () {
+  var b = document.getElementById('copy-link');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var url = location.href.split('#')[0];
+    function done() { b.textContent = 'Link copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+    } else { window.prompt('Copy this link:', url); }
+  });
+})();
+</script>
 </body>
 </html>
