@@ -1,13 +1,26 @@
 ---
 ---
 <!doctype html>
-<!-- Albert Vela III — personal landing page — v1.3.1 -->
+<!-- Albert Vela III — personal landing page — v1.4.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Albert Vela III — Music educator and clinician</title>
-<meta name="description" content="Albert Vela III is a music educator and clinician who works with band programs and directors.">
+<meta name="description" content="Albert Vela III is a music educator and clinician: Director of Bands at Magnolia High School, TonalEnergy Curriculum Specialist, and convention presenter. Clinics, writing and contact.">
+<link rel="canonical" href="https://albertvela.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Albert Vela III">
+<meta property="og:title" content="Albert Vela III — Music educator and clinician">
+<meta property="og:description" content="Clinics, writing and tools for band programs and their directors.">
+<meta property="og:url" content="https://albertvela.com/">
+<meta property="og:image" content="https://albertvela.com/assets/share-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Albert Vela III","url":"https://albertvela.com/","image":"https://albertvela.com/headshot.jpg","jobTitle":"Music educator and clinician","description":"Director of Bands at Magnolia High School and Curriculum Specialist at TonalEnergy."}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -265,5 +278,6 @@ var FORM_ID = 'mbgovbrd';
   });
 })();
 </script>
+{% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
 </body>
 </html>
