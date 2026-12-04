@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /practica/
 
 Sitemap: https://albertvela.com/sitemap.xml
