@@ -4,7 +4,7 @@ layout: null
 <!--
   =============================================================================
   APP NAME:    Tracker (Score sound live.)
-  VERSION:     6.3.1
+  VERSION:     6.3.2
   FILE NAME:   tracker/index.html (albertvela.com/tracker)
 
   CREATED:     January 9, 2026
@@ -13,6 +13,10 @@ layout: null
 
   DESCRIPTION:
   Continuous real-time scoring web app: score sound live, for any group or player.
+
+  6.3.2 (December 3, 2026)
+  - NEW: "How to use (PDF)" link to the one-page guide, at the top and
+         in the Instructions box.
 
   6.3.1 (December 3, 2026)
   - NEW: Tagline "Score sound live." on the page and in link previews
@@ -115,7 +119,9 @@ layout: null
         }
 
         h1 { margin-bottom: 2px; margin-top: 0; }
-        .tagline { margin: 0 0 6px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
+        .guide-link { margin: 0 0 8px 0; font-size: 0.85em; }
+        .guide-link a { color: #2447D6; font-weight: bold; }
+        .tagline { margin: 0 0 4px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
 
         .creation-date {
             font-size: 0.75em;
@@ -513,8 +519,9 @@ layout: null
         <!-- [2] PROGRAM LOGO -->
         <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
 
-        <h1>Tracker 6.3.1</h1>
+        <h1>Tracker 6.3.2</h1>
         <p class="tagline">Score sound live.</p>
+        <p class="guide-link"><a href="Tracker-How-To.pdf" target="_blank" rel="noopener">New here? How to use Tracker (PDF)</a></p>
         <p class="creation-date">Created: January 9, 2026 | Updated: December 3, 2026</p>
         <p class="disclaimer">Developed by <a href="/" style="color: inherit;">Albert L. Vela III</a>. Use at your own risk!</p>
 
@@ -605,6 +612,7 @@ layout: null
                             <li>Press <strong>Stop</strong> to save. Tap any run in <strong>History</strong> to see its graph.</li>
                             <li><strong>Save Graph</strong> keeps a PNG. On iPad, choose <em>Save Image</em> to put it in Photos.</li>
                             <li><em>iPad tip:</em> Add this page to your Home Screen so Safari doesn't clear your history.</li>
+                            <li>Full walkthrough: <a href="Tracker-How-To.pdf" target="_blank" rel="noopener">How to use Tracker (PDF)</a>.</li>
                         </ul>
                     </div>
 
@@ -681,7 +689,7 @@ layout: null
         const deviceBadge = document.getElementById('deviceBadge');
 
         // --- CONSTANTS ---
-        const APP_VERSION = '6.3.1';
+        const APP_VERSION = '6.3.2';
         const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
         const PREFS_KEY = 'trackerPrefsV6';
         const BAR_LENGTH_PX = 250;
