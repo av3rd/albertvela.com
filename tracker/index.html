@@ -4,15 +4,20 @@ layout: null
 <!--
   =============================================================================
   APP NAME:    Tracker (Score sound live.)
-  VERSION:     6.3.2
+  VERSION:     6.4.0
   FILE NAME:   tracker/index.html (albertvela.com/tracker)
 
   CREATED:     January 9, 2026
-  UPDATED:     December 3, 2026
+  UPDATED:     December 4, 2026
   DEVELOPER:   Albert L. Vela III
 
   DESCRIPTION:
   Continuous real-time scoring web app: score sound live, for any group or player.
+
+  6.4.0 (December 4, 2026)
+  - NEW: Public visit count near the top: "Helped a listener 1,234 times"
+         (GoatCounter: counts page visits only, no cookies; scores and
+         history still never leave the device). Hidden until a count exists.
 
   6.3.2 (December 3, 2026)
   - NEW: "How to use (PDF)" link to the one-page guide, at the top and
@@ -120,6 +125,7 @@ layout: null
 
         h1 { margin-bottom: 2px; margin-top: 0; }
         .guide-link { margin: 0 0 8px 0; font-size: 0.85em; }
+        .visit-count { margin: -4px 0 8px 0; font-size: 0.8em; color: #6b7280; }
         .guide-link a { color: #2447D6; font-weight: bold; }
         .tagline { margin: 0 0 4px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
 
@@ -519,10 +525,11 @@ layout: null
         <!-- [2] PROGRAM LOGO -->
         <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
 
-        <h1>Tracker 6.3.2</h1>
+        <h1>Tracker 6.4.0</h1>
         <p class="tagline">Score sound live.</p>
         <p class="guide-link"><a href="Tracker-How-To.pdf" target="_blank" rel="noopener">New here? How to use Tracker (PDF)</a></p>
-        <p class="creation-date">Created: January 9, 2026 | Updated: December 3, 2026</p>
+        <p class="visit-count" id="visitCount" hidden></p>
+        <p class="creation-date">Created: January 9, 2026 | Updated: December 4, 2026</p>
         <p class="disclaimer">Developed by <a href="/" style="color: inherit;">Albert L. Vela III</a>. Use at your own risk!</p>
 
         <!-- Auto-detected Device Notice -->
@@ -689,7 +696,7 @@ layout: null
         const deviceBadge = document.getElementById('deviceBadge');
 
         // --- CONSTANTS ---
-        const APP_VERSION = '6.3.2';
+        const APP_VERSION = '6.4.0';
         const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
         const PREFS_KEY = 'trackerPrefsV6';
         const BAR_LENGTH_PX = 250;
@@ -1658,6 +1665,24 @@ layout: null
             init();
         }
     </script>
+<!-- Visit counter (GoatCounter): counts page visits only. Scores and history never leave this device. -->
+<script data-goatcounter="https://albertvela.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+    (function () {
+        var el = document.getElementById('visitCount');
+        if (!el || !window.fetch) return;
+        fetch('https://albertvela.goatcounter.com/counter/' + encodeURIComponent('/tracker/') + '.json')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d || !d.count) return;
+                var n = String(d.count).trim();
+                if (!/[1-9]/.test(n)) return;
+                el.textContent = 'Helped a listener ' + n + (n === '1' ? ' time' : ' times');
+                el.hidden = false;
+            })
+            .catch(function () {});
+    })();
+</script>
 {% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
 </body>
 </html>
