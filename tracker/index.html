@@ -4,7 +4,7 @@ layout: null
 <!--
   =============================================================================
   APP NAME:    Tracker (Score sound live.)
-  VERSION:     6.4.0
+  VERSION:     6.5.0
   FILE NAME:   tracker/index.html (albertvela.com/tracker)
 
   CREATED:     January 9, 2026
@@ -13,6 +13,10 @@ layout: null
 
   DESCRIPTION:
   Continuous real-time scoring web app: score sound live, for any group or player.
+
+  6.5.0 (December 4, 2026)
+  - NEW: "Buy me a coffee" tip button at the bottom of the page
+         (buymeacoffee.com/albertvela; plain link, no widget script).
 
   6.4.0 (December 4, 2026)
   - NEW: Public visit count near the top: "Helped a listener 1,234 times"
@@ -125,6 +129,14 @@ layout: null
 
         h1 { margin-bottom: 2px; margin-top: 0; }
         .guide-link { margin: 0 0 8px 0; font-size: 0.85em; }
+        .tip-jar { margin-top: 28px; padding-top: 18px; border-top: 1px solid #eee; text-align: center; }
+        .tip-jar p { margin: 0 0 8px 0; font-size: 0.85em; color: #6b7280; }
+        .coffee-btn {
+            display: inline-block; padding: 9px 18px; border-radius: 999px;
+            background: #FFDD00; color: #111; font-weight: bold; font-size: 15px;
+            text-decoration: none; border: 1px solid #e6c700;
+        }
+        .coffee-btn:hover { background: #ffe633; }
         .visit-count { margin: -4px 0 8px 0; font-size: 0.8em; color: #6b7280; }
         .guide-link a { color: #2447D6; font-weight: bold; }
         .tagline { margin: 0 0 4px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
@@ -525,7 +537,7 @@ layout: null
         <!-- [2] PROGRAM LOGO -->
         <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
 
-        <h1>Tracker 6.4.0</h1>
+        <h1>Tracker 6.5.0</h1>
         <p class="tagline">Score sound live.</p>
         <p class="guide-link"><a href="Tracker-How-To.pdf" target="_blank" rel="noopener">New here? How to use Tracker (PDF)</a></p>
         <p class="visit-count" id="visitCount" hidden></p>
@@ -659,6 +671,12 @@ layout: null
             </div>
 
         </div>
+
+        <!-- TIP JAR -->
+        <div class="tip-jar">
+            <p>Find Tracker useful?</p>
+            <a class="coffee-btn" href="https://buymeacoffee.com/albertvela" target="_blank" rel="noopener">&#9749; Buy me a coffee</a>
+        </div>
     </div>
 
     <script>
@@ -696,7 +714,7 @@ layout: null
         const deviceBadge = document.getElementById('deviceBadge');
 
         // --- CONSTANTS ---
-        const APP_VERSION = '6.4.0';
+        const APP_VERSION = '6.5.0';
         const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
         const PREFS_KEY = 'trackerPrefsV6';
         const BAR_LENGTH_PX = 250;
