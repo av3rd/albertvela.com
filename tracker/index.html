@@ -3,8 +3,8 @@ layout: null
 ---
 <!--
   =============================================================================
-  APP NAME:    Tracker (Rehearsal Edition)
-  VERSION:     6.3.0
+  APP NAME:    Tracker (Score sound live.)
+  VERSION:     6.3.1
   FILE NAME:   tracker/index.html (albertvela.com/tracker)
 
   CREATED:     January 9, 2026
@@ -12,7 +12,11 @@ layout: null
   DEVELOPER:   Albert L. Vela III
 
   DESCRIPTION:
-  Continuous real-time scoring web app tailored for music rehearsals.
+  Continuous real-time scoring web app: score sound live, for any group or player.
+
+  6.3.1 (December 3, 2026)
+  - NEW: Tagline "Score sound live." on the page and in link previews
+         (works for any ensemble or individual, not just bands).
 
   6.3.0 (December 3, 2026)
   - NEW: Published at albertvela.com/tracker for anyone to use.
@@ -57,15 +61,15 @@ layout: null
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tracker: live rehearsal scoring by Albert Vela III</title>
-    <meta name="description" content="Score your band live with a slider, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
+    <title>Tracker: Score sound live | Albert Vela III</title>
+    <meta name="description" content="Score sound live: move a slider while you listen, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
     <link rel="canonical" href="https://albertvela.com/tracker/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Albert Vela III">
-    <meta property="og:title" content="Tracker: live rehearsal scoring">
-    <meta property="og:description" content="Score your band live with a slider, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
+    <meta property="og:title" content="Tracker: Score sound live.">
+    <meta property="og:description" content="Score sound live: move a slider while you listen, then see the shape of every run on a graph. Free, no sign-in, and your data stays on your device.">
     <meta property="og:url" content="https://albertvela.com/tracker/">
-    <meta property="og:image" content="https://albertvela.com/tracker/share-card.png">
+    <meta property="og:image" content="https://albertvela.com/tracker/share-card.png?v=2">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
@@ -110,7 +114,8 @@ layout: null
             height: 64px;
         }
 
-        h1 { margin-bottom: 5px; margin-top: 0; }
+        h1 { margin-bottom: 2px; margin-top: 0; }
+        .tagline { margin: 0 0 6px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
 
         .creation-date {
             font-size: 0.75em;
@@ -508,7 +513,8 @@ layout: null
         <!-- [2] PROGRAM LOGO -->
         <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
 
-        <h1>Tracker 6.3.0</h1>
+        <h1>Tracker 6.3.1</h1>
+        <p class="tagline">Score sound live.</p>
         <p class="creation-date">Created: January 9, 2026 | Updated: December 3, 2026</p>
         <p class="disclaimer">Developed by <a href="/" style="color: inherit;">Albert L. Vela III</a>. Use at your own risk!</p>
 
@@ -675,7 +681,7 @@ layout: null
         const deviceBadge = document.getElementById('deviceBadge');
 
         // --- CONSTANTS ---
-        const APP_VERSION = '6.3.0';
+        const APP_VERSION = '6.3.1';
         const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
         const PREFS_KEY = 'trackerPrefsV6';
         const BAR_LENGTH_PX = 250;
