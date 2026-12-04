@@ -1,6 +1,6 @@
 ---
 title: "Tracker: score sound live"
-date: 2026-12-03 22:30:00 -0600
+date: 2026-12-03 21:00:00 -0600
 summary: A free web app for scoring a performance as you listen, then seeing the shape of every run.
 image: /tracker/share-card.png
 image_alt: "Tracker app card with the tagline Score sound live, beside a sample graph of one run with an average of 76.7 and a low point of 55."
