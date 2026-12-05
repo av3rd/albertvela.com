@@ -4,15 +4,23 @@ layout: null
 <!--
   =============================================================================
   APP NAME:    Tracker (Score sound live.)
-  VERSION:     6.5.0
+  VERSION:     6.6.0
   FILE NAME:   tracker/index.html (albertvela.com/tracker)
 
   CREATED:     January 9, 2026
-  UPDATED:     December 4, 2026
+  UPDATED:     December 5, 2026
   DEVELOPER:   Albert L. Vela III
 
   DESCRIPTION:
   Continuous real-time scoring web app: score sound live, for any group or player.
+
+  6.6.0 (December 5, 2026)
+  - NEW: Works offline. After one visit, the page is saved on the device
+         (service worker), so a Home Screen copy opens with no internet or
+         when a network filter blocks the site. "Ready offline" shows once saved.
+  - NEW: App manifest + 192/512 icons for a proper Home Screen app.
+  - NEW: "Download for Mac/PC" single-file copy (Tracker-offline.html, built
+         from this page by _tools/build_tracker_offline.py; no analytics).
 
   6.5.0 (December 4, 2026)
   - NEW: "Buy me a coffee" tip button at the bottom of the page
@@ -70,7 +78,7 @@ layout: null
   =============================================================================
 -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tracker-app="6.6.0">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -93,6 +101,11 @@ layout: null
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <!-- online-only -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <!-- /online-only -->
 
     <style>
         /* --- CORE CSS STYLES --- */
@@ -139,6 +152,9 @@ layout: null
         .coffee-btn:hover { background: #ffe633; }
         .visit-count { margin: -4px 0 8px 0; font-size: 0.8em; color: #6b7280; }
         .guide-link a { color: #2447D6; font-weight: bold; }
+        .offline-links { margin: -2px 0 8px 0; font-size: 0.8em; color: #4b5563; }
+        .offline-links a { color: #2447D6; font-weight: bold; }
+        .offline-ready { color: #2e7d32; font-weight: bold; }
         .tagline { margin: 0 0 4px 0; font-size: 1.05em; font-weight: bold; color: #2447D6; }
 
         .creation-date {
@@ -537,11 +553,14 @@ layout: null
         <!-- [2] PROGRAM LOGO -->
         <img src="icon.svg" alt="" class="app-logo" width="64" height="64">
 
-        <h1>Tracker 6.5.0</h1>
+        <h1>Tracker 6.6.0</h1>
         <p class="tagline">Score sound live.</p>
         <p class="guide-link"><a href="Tracker-How-To.pdf" target="_blank" rel="noopener">New here? How to use Tracker (PDF)</a></p>
+        <!-- online-only -->
+        <p class="offline-links">Use it offline: <strong>Add to Home Screen</strong> (iPad/iPhone) &middot; <a href="Tracker-offline.html" download="Tracker 6.6.0.html">Download for Mac/PC</a><span class="offline-ready" id="offlineReady" hidden> &middot; &#10003; Ready offline</span></p>
         <p class="visit-count" id="visitCount" hidden></p>
-        <p class="creation-date">Created: January 9, 2026 | Updated: December 4, 2026</p>
+        <!-- /online-only -->
+        <p class="creation-date">Created: January 9, 2026 | Updated: December 5, 2026</p>
         <p class="disclaimer">Developed by <a href="/" style="color: inherit;">Albert L. Vela III</a>. Use at your own risk!</p>
 
         <!-- Auto-detected Device Notice -->
@@ -630,7 +649,9 @@ layout: null
                             <li>Drag/Tap the slider, tap the <strong>step buttons</strong>, <strong>OR</strong> use Arrow Keys (Shift = big step).</li>
                             <li>Press <strong>Stop</strong> to save. Tap any run in <strong>History</strong> to see its graph.</li>
                             <li><strong>Save Graph</strong> keeps a PNG. On iPad, choose <em>Save Image</em> to put it in Photos.</li>
-                            <li><em>iPad tip:</em> Add this page to your Home Screen so Safari doesn't clear your history.</li>
+                            <!-- online-only -->
+                            <li><em>Offline or blocked Wi-Fi?</em> Open Tracker once with internet, then <strong>Share &rarr; Add to Home Screen</strong>. The Home Screen app works with no internet (and Safari won't clear its history). On a Mac/PC, use <em>Download for Mac/PC</em>. Each copy keeps its own history, so export CSV before switching.</li>
+                            <!-- /online-only -->
                             <li>Full walkthrough: <a href="Tracker-How-To.pdf" target="_blank" rel="noopener">How to use Tracker (PDF)</a>.</li>
                         </ul>
                     </div>
@@ -714,7 +735,7 @@ layout: null
         const deviceBadge = document.getElementById('deviceBadge');
 
         // --- CONSTANTS ---
-        const APP_VERSION = '6.5.0';
+        const APP_VERSION = '6.6.0';
         const HISTORY_KEY = 'scorerHistoryV6';   // Unchanged so 6.0.0 history carries over
         const PREFS_KEY = 'trackerPrefsV6';
         const BAR_LENGTH_PX = 250;
@@ -1683,6 +1704,18 @@ layout: null
             init();
         }
     </script>
+<!-- online-only -->
+<script>
+    // Offline support: save Tracker on this device (see sw.js)
+    (function () {
+        if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') return;
+        var ready = document.getElementById('offlineReady');
+        function markReady() { if (ready && navigator.serviceWorker.controller) ready.hidden = false; }
+        navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+        navigator.serviceWorker.ready.then(function () { markReady(); setTimeout(markReady, 1500); });
+        navigator.serviceWorker.addEventListener('controllerchange', markReady);
+    })();
+</script>
 <!-- Visit counter (GoatCounter): counts page visits only. Scores and history never leave this device. -->
 <script data-goatcounter="https://albertvela.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
@@ -1702,5 +1735,6 @@ layout: null
     })();
 </script>
 {% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
+<!-- /online-only -->
 </body>
 </html>
