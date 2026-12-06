@@ -1,0 +1,63 @@
+---
+---
+<!doctype html>
+<!-- Albert Vela III — privacy — site v1.6.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io https://cloudflareinsights.com https://*.cloudflareinsights.com; form-action 'self' https://formspree.io; base-uri 'self'; object-src 'none'">
+<title>Privacy — Albert Vela III</title>
+<meta name="description" content="What albertvela.com does and does not collect from visitors.">
+<link rel="canonical" href="https://albertvela.com/privacy/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blog/blog.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/">Albert Vela III</a>
+  <nav aria-label="Site">
+    <a href="/#about">About</a>
+    <a href="/#clinics">Clinics</a>
+    <a href="/blog/">Writing</a>
+    <a href="/#contact">Contact</a>
+  </nav>
+</header>
+
+<main class="wrap layout">
+  <article>
+    <p class="eyebrow">Updated December 5, 2026</p>
+    <h1>Privacy</h1>
+    <div class="post-body">
+<p>This is my personal site. It has no accounts and no ads, and I don't sell or share anyone's information. Here is what the site does with data.</p>
+
+<h2>The contact form</h2>
+<p>When you send a message, your name, email address and message are delivered to my inbox by a form service called Formspree. I use them only to reply to you.</p>
+
+<h2>Visitor counts</h2>
+<p>I use Cloudflare Web Analytics to see how many people visit and which pages they read. It does not use cookies and does not track you across other sites. The Tracker page also uses GoatCounter, another cookie-free counter, to show a public visit count.</p>
+
+<h2>Tracker and other apps</h2>
+<p>The apps on this site need no sign-in. Scores, labels and history you enter stay in your own browser on your own device. They are not sent to me or to anyone else, and clearing your browser data removes them.</p>
+
+<h2>Other services the pages load</h2>
+<p>The site is hosted on GitHub Pages, and its fonts come from Google Fonts. Like any web host, these services receive your device's internet address when a page loads. Links to other sites, such as Buy Me a Coffee, Facebook or LinkedIn, take you to services with their own privacy policies.</p>
+
+<h2>Children</h2>
+<p>This site is written for music educators and is not directed at children. I don't knowingly collect personal information from children.</p>
+
+<h2>Questions</h2>
+<p>If you'd like a message you sent me deleted, or have any question about this page, <a href="/#contact">send me a note</a>.</p>
+    </div>
+  </article>
+</main>
+
+<footer class="wrap foot">
+  <span>© {{ site.time | date: "%Y" }} Albert Vela III</span>
+  <span><a href="/privacy/">Privacy</a> &nbsp;·&nbsp; <a href="/">Home</a></span>
+</footer>
+{% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
+</body>
+</html>

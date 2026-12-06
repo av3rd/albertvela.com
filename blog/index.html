@@ -1,11 +1,12 @@
 ---
 ---
 <!doctype html>
-<!-- Albert Vela III — writing index — site v1.5.11 -->
+<!-- Albert Vela III — writing index — site v1.6.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io https://cloudflareinsights.com https://*.cloudflareinsights.com; form-action 'self' https://formspree.io; base-uri 'self'; object-src 'none'">
 <title>Writing — Albert Vela III</title>
 <meta name="description" content="Posts and announcements from Albert Vela III, music educator, clinician, and app developer.">
 <link rel="canonical" href="https://albertvela.com/blog/">
@@ -56,7 +57,7 @@
 
 <footer class="wrap foot">
   <span>© 2026 Albert Vela III</span>
-  <a href="/">Home</a>
+  <span><a href="/privacy/">Privacy</a> &nbsp;·&nbsp; <a href="/">Home</a></span>
 </footer>
 {% if site.cf_beacon_token and site.cf_beacon_token != "" %}<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ site.cf_beacon_token }}"}'></script>{% endif %}
 </body>

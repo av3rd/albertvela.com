@@ -5,6 +5,7 @@
   <url><loc>{{ site.url }}/</loc></url>
   <url><loc>{{ site.url }}/blog/</loc></url>
   <url><loc>{{ site.url }}/tracker/</loc></url>
+  <url><loc>{{ site.url }}/privacy/</loc></url>
   {% for post in site.posts %}<url><loc>{{ site.url }}{{ post.url }}</loc><lastmod>{{ post.date | date: "%Y-%m-%d" }}</lastmod></url>
   {% endfor %}
 </urlset>
