@@ -1,0 +1,693 @@
+<!doctype html><html><head><meta charset=utf8><meta name="robots" content="noindex"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tendency Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: one phone-width column (max 600px), sticky brass header, fixed bottom tab bar; warm sand ground, lacquer-brass accent; sharp = warm, flat = cool */
+:root{
+  --bg:#F6EFE3; --surface:#FFFCF6; --fg:#2B2420; --muted:#6F6259; --line:#E2D6C3;
+  --accent:#A9761C; --accent-ink:#5E4009; --accent-soft:#F4E5C6;
+  --good:#3E8E5A; --sharp:#D2552A; --flat:#2C6DB4; --warn:#C8921F; --warn-soft:#FBF0D4;
+  --display:'Baloo 2',ui-rounded,system-ui,sans-serif; --body:'Nunito Sans',system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1E1915; --surface:#2A231D; --fg:#F2E9DB; --muted:#B5A796; --line:#41372E;
+  --accent:#D8A449; --accent-ink:#F5DFB2; --accent-soft:#3E301A;
+  --good:#6EBE87; --sharp:#F18B5F; --flat:#6FA9E9; --warn:#E0B34B; --warn-soft:#3A2F17; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#1E1915; --surface:#2A231D; --fg:#F2E9DB; --muted:#B5A796; --line:#41372E;
+  --accent:#D8A449; --accent-ink:#F5DFB2; --accent-soft:#3E301A;
+  --good:#6EBE87; --sharp:#F18B5F; --flat:#6FA9E9; --warn:#E0B34B; --warn-soft:#3A2F17; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--accent)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0}
+button{font:inherit;color:inherit}
+a{color:var(--accent-ink)}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--accent);color:#FFF9EC}
+header.top .in{max-width:600px;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.top h1{font-size:1.3rem;font-weight:700;color:#FFF9EC;letter-spacing:.01em}
+.streak{font-family:var(--display);font-weight:600;font-size:.95rem;background:rgba(255,249,236,.18);padding:4px 10px;border-radius:999px;white-space:nowrap}
+
+main{max-width:600px;margin:0 auto;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;min-width:0}
+section.view{display:flex;flex-direction:column;gap:16px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+nav.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs button{background:none;border:0;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;color:var(--muted);cursor:pointer;border-top:3px solid transparent;margin-top:-1px}
+nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current="page"]{color:var(--accent-ink);border-top-color:var(--accent)}
+nav.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.accent{background:var(--accent-soft);border-color:transparent}
+.note-banner{background:var(--warn-soft);border:1px solid var(--warn);border-radius:12px;padding:10px 14px;font-size:.92rem;display:flex;gap:10px;align-items:flex-start}
+.note-banner b{color:var(--accent-ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.eyebrow{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#FFF9EC}
+.btn.ghost{background:transparent}
+.btn.big{font-family:var(--display);font-size:1.15rem;padding:14px 22px;width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted);font-weight:700;min-width:0}
+select,input[type=text],input[type=time]{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px;width:100%}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 12px;font-size:.86rem;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#FFF9EC}
+
+.staffwrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.staffwrap svg{display:block}
+.staff-note{cursor:pointer}
+.staff-note:focus{outline:none}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer;text-align:left;border-left-width:5px}
+.tile .n{font-family:var(--display);font-weight:600;font-size:1.05rem}
+.tile .c{font-size:1rem;font-weight:700}
+.tile .s{font-size:.74rem;color:var(--muted)}
+
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.r,th.r{text-align:right}
+.tablewrap{overflow-x:auto}
+
+.bignote{display:flex;flex-direction:column;align-items:center;gap:6px}
+.bignote .fing{font-family:var(--display);font-size:1.1rem;color:var(--accent-ink)}
+.ring{width:150px;height:150px;position:relative;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-size:2.2rem;font-weight:700}
+.ring .lbl small{font-size:.8rem;font-family:var(--body);font-weight:700;color:var(--muted)}
+.result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.result div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.result .v{font-family:var(--display);font-size:1.5rem;font-weight:700}
+.result .k{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.74rem;font-weight:700;background:var(--accent-soft);color:var(--accent-ink)}
+.chip.ex{background:var(--warn-soft);color:var(--accent-ink)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
+.dots i.done{background:var(--accent)}
+.dots i.cur{background:var(--accent-ink);outline:2px solid var(--accent);outline-offset:2px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;cursor:pointer;text-align:left;width:100%}
+.item .t{font-weight:700}
+dialog{border:0;border-radius:16px;background:var(--surface);color:var(--fg);padding:0;width:min(560px,calc(100% - 32px));max-height:85vh}
+dialog::backdrop{background:rgba(20,12,4,.45)}
+dialog .in{padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:85vh}
+.chart{width:100%;height:auto;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:no-preference){ .ring circle.p{transition:stroke-dashoffset .12s linear} }
+</style>
+
+<header class="top"><div class="in">
+  <h1>Tendency Tracker</h1>
+  <div class="streak num" id="streak">— day streak</div>
+</div></header>
+
+<main>
+  <section class="view" id="view-map"></section>
+  <section class="view" id="view-check" hidden></section>
+  <section class="view" id="view-history" hidden></section>
+  <section class="view" id="view-horns" hidden></section>
+  <section class="view" id="view-settings" hidden></section>
+</main>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <button data-go="map" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="15" cy="12" r="2.3" fill="currentColor"/></svg>Map</button>
+  <button data-go="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Check</button>
+  <button data-go="history"><svg viewBox="0 0 24 24"><path d="M4 18L9 11l4 4 7-9"/><path d="M3 21h18"/></svg>History</button>
+  <button data-go="horns"><svg viewBox="0 0 24 24"><path d="M3 10h9l2-3h3l1 3h3v4h-3l-1 3h-3l-2-3H3z"/><path d="M12 10v4M15 10v4M18 10v4"/></svg>Horns</button>
+  <button data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.5a7 7 0 0 0-1.7 1l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 1.7 1l.4 2.5h5l.4-2.5a7 7 0 0 0 1.7-1l2.3.9 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</button>
+</div></nav>
+
+<dialog id="dlg"><div class="in" id="dlg-in"></div></dialog>
+
+<script>
+const APP_VERSION='0.2.0';
+/* ---------- Instrument registry (trumpet in this prototype; schema holds every family) ---------- */
+const REGISTRY = {
+  'trumpet-bb': {
+    name:'Bb Trumpet', family:'brass', clef:'treble', transposition:-2, fixedPitch:true,
+    referenceNote:'C5',
+    freeNotes:['B4','C5','C#5','D5'],
+    ranges:{ beginner:['F#3','C5'], intermediate:['F#3','G5'], advanced:['F#3','C6'], pro:['F#3','F6'] },
+    dailyCheck:{
+      beginner:['G4','C5','D4','E5'],
+      intermediate:['C#4','D4','E4','G4','C5','D5','E5','G5'],
+      advanced:['C#4','D4','E4','G4','C5','D5','E5','G5','A5','Bb5'],
+      pro:['C#4','D4','E4','G4','C5','D5','E5','G5','A5','Bb5','C6','E6']
+    },
+    fingerings:{'F#3':'1-2-3','G3':'1-3','G#3':'2-3','A3':'1-2','Bb3':'1','B3':'2','C4':'open','C#4':'1-2-3','D4':'1-3','Eb4':'2-3','E4':'1-2','F4':'1','F#4':'2','G4':'open','G#4':'2-3','A4':'1-2','Bb4':'1','B4':'2','C5':'open','C#5':'1-2','D5':'1','Eb5':'2','E5':'open','F5':'1','F#5':'2','G5':'open','G#5':'2-3','A5':'1-2','Bb5':'1','B5':'2','C6':'open','C#6':'1-2','D6':'1','Eb6':'2','E6':'open','F6':'1'},
+    tendencies:{'C#4':[15,'Kick 3rd slide'],'D4':[12,'Kick 3rd slide'],'E4':[5,'Slight 1st slide'],'A4':[4,'1st slide'],'C5':[-5,'Lip up; 4th partial'],'D5':[-8,'Lip up; 5th partial'],'Eb5':[-10,'Lip up; 5th partial'],'E5':[-14,'Lip up; 5th partial'],'G5':[8,'Lip down; 6th partial'],'A5':[6,'Lip down'],'Bb5':[5,'Lip down'],'C6':[4,'Lip down']}
+  }
+};
+
+/* ---------- Music utilities ---------- */
+const NOTE_RE=/^([A-G])(#|b)?(-?\d)$/, LETTER_SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, LETTER_IDX={C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+const CHROMA=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+function parseNote(n){const m=NOTE_RE.exec(n);return {letter:m[1],acc:m[2]||'',oct:+m[3]}}
+function midi(n){const p=parseNote(n);return (p.oct+1)*12+LETTER_SEMI[p.letter]+(p.acc==='#'?1:p.acc==='b'?-1:0)}
+function noteFromMidi(m){return CHROMA[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function targetHz(n,inst,a4){return a4*Math.pow(2,(midi(n)+inst.transposition-69)/12)}
+function staffPos(n){const p=parseNote(n);return (p.oct-4)*7+LETTER_IDX[p.letter]-6}
+function rangeNotes(lo,hi){const a=[];for(let m=midi(lo);m<=midi(hi);m++)a.push(noteFromMidi(m));return a}
+function pretty(n){return n.replace('#','♯').replace('b','♭')}
+function cents(hz,t){return 1200*Math.log2(hz/t)}
+const fmtC=c=>c==null?'—':(c>0?'+':'')+Math.round(c)+'¢';
+const fmtD=d=>d==null?'':Math.abs(d)<2?'→':(d>0?'↗':'↘');
+function cls(c){if(c==null)return null;const a=Math.abs(c);return a<=5?'good':c>0?'sharp':'flat'}
+function colorFor(c){const k=cls(c);return k?`var(--${k})`:'var(--line)'}
+function opacityFor(c){if(c==null)return 1;const a=Math.abs(c);return a<=5?1:a<=15?.55:1}
+
+/* ---------- Store ---------- */
+const KEY='tendency-tracker-v1';
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+function fresh(){return {player:{tier:'intermediate',a4:440,soundPitch:false,reminder:false,reminderTime:'16:00'},horns:[],sessions:[],activeHornId:null}}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load()||fresh();
+if(!S.horns.length) seedExample();
+function seedExample(){
+  const h={id:'ex-bach37',nickname:'Example: Bach 37',instrumentId:'trumpet-bb',make:'Bach',model:'Stradivarius 37',example:true,noiseFloor:0.004,createdAt:new Date().toISOString()};
+  S.horns.push(h); S.activeHornId=h.id;
+  const inst=REGISTRY[h.instrumentId], notes=inst.dailyCheck.intermediate;
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  for(let d=40;d>=0;d--){
+    if(d>0&&Math.random()<0.25)continue;
+    const dt=new Date();dt.setDate(dt.getDate()-d);dt.setHours(16,rnd(0,50)|0,0,0);
+    const progress=(40-d)/40;
+    const samples=notes.map(n=>{
+      const seed=(inst.tendencies[n]||[0])[0];
+      const base=seed*(1-0.35*progress)+rnd(-4,4);
+      const drift=(n==='E5'||n==='D5')?rnd(-4,-1):rnd(-1.5,1.5);
+      const curve=[];for(let i=0;i<40;i++){const t=i/10;curve.push([+t.toFixed(2),+(base+drift*(t-2)+rnd(-3,3)).toFixed(1)])}
+      const win=curve.filter(p=>p[0]>=1&&p[0]<3).map(p=>p[1]);
+      return scoreCurve(n,win,curve,1);
+    });
+    S.sessions.push({id:uid(),hornId:h.id,startedAt:dt.toISOString(),a4:440,warm:true,referenceNote:'C5',referenceOffsetCents:+rnd(-6,6).toFixed(1),tempoBpm:60,beatsPerNote:4,source:'example',samples});
+  }
+  save();
+}
+function scoreCurve(note,win,curve,conf){
+  const n=win.length; if(n<20) return {note,avgCents:null,drift:null,stability:null,confidence:conf,scored:false,curve};
+  const avg=win.reduce((a,b)=>a+b,0)/n;
+  const ts=curve.filter(p=>p[0]>=1&&p[0]<3).map(p=>p[0]);
+  const mt=ts.reduce((a,b)=>a+b,0)/n; let num=0,den=0;
+  for(let i=0;i<n;i++){num+=(ts[i]-mt)*(win[i]-avg);den+=(ts[i]-mt)**2}
+  const slope=den?num/den:0;
+  let ss=0;for(let i=0;i<n;i++){const e=win[i]-avg-slope*(ts[i]-mt);ss+=e*e}
+  const sd=Math.sqrt(ss/n);
+  return {note,avgCents:+avg.toFixed(1),drift:+slope.toFixed(2),stability:Math.max(0,Math.min(100,Math.round(100-sd*4))),confidence:+conf.toFixed(2),scored:true,curve};
+}
+
+/* ---------- Derived data ---------- */
+const activeHorn=()=>S.horns.find(h=>h.id===S.activeHornId)||S.horns[0];
+const instOf=h=>REGISTRY[h.instrumentId];
+function sessionsFor(hornId,days){const cut=days?Date.now()-days*864e5:0;return S.sessions.filter(s=>s.hornId===hornId&&Date.parse(s.startedAt)>=cut).sort((a,b)=>Date.parse(a.startedAt)-Date.parse(b.startedAt))}
+function tendencies(hornId,win){
+  let ss=sessionsFor(hornId,win==='last'?0:win==='all'?0:+win);
+  if(win==='last') ss=ss.slice(-1);
+  const map={};
+  ss.forEach(s=>s.samples.forEach(x=>{if(!x.scored)return;const m=map[x.note]||(map[x.note]={sum:0,dsum:0,n:0,last:null});m.sum+=x.avgCents;m.dsum+=x.drift;m.n++;m.last=s.startedAt}));
+  for(const k in map){const m=map[k];m.avg=m.sum/m.n;m.drift=m.dsum/m.n}
+  return map;
+}
+function streak(){
+  const days=new Set(S.sessions.map(s=>new Date(s.startedAt).toDateString()));
+  let n=0;const d=new Date();
+  if(!days.has(d.toDateString())) d.setDate(d.getDate()-1);
+  while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+/* ---------- Pitch detection: McLeod Pitch Method ---------- */
+function mpm(buf,sr,minHz,maxHz){
+  const n=buf.length; let rms=0; for(let i=0;i<n;i++)rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/n);
+  const tauMin=Math.max(2,Math.floor(sr/maxHz)), tauMax=Math.min(n-1,Math.ceil(sr/minHz));
+  const nsdf=new Float32Array(tauMax+1);
+  for(let tau=1;tau<=tauMax;tau++){let acf=0,m=0;for(let i=0,j=tau;j<n;i++,j++){acf+=buf[i]*buf[j];m+=buf[i]*buf[i]+buf[j]*buf[j]}nsdf[tau]=m>0?2*acf/m:0}
+  const peaks=[];let tau=1;
+  while(tau<=tauMax&&nsdf[tau]>0)tau++;
+  while(tau<=tauMax){
+    while(tau<=tauMax&&nsdf[tau]<=0)tau++;
+    let best=-1,bt=-1;
+    while(tau<=tauMax&&nsdf[tau]>0){if(nsdf[tau]>best){best=nsdf[tau];bt=tau}tau++}
+    if(bt>=tauMin)peaks.push([bt,best]);
+  }
+  if(!peaks.length)return {hz:0,conf:0,rms};
+  const maxP=Math.max(...peaks.map(p=>p[1]));
+  const chosen=peaks.find(p=>p[1]>=0.9*maxP);
+  let t=chosen[0];
+  if(t>tauMin&&t<tauMax){const a=nsdf[t-1],b=nsdf[t],c=nsdf[t+1];const den=a-2*b+c;if(den)t=t+0.5*(a-c)/den}
+  return {hz:sr/t,conf:chosen[1],rms};
+}
+
+/* ---------- Audio: mic, metronome, capture ---------- */
+const A={ctx:null,stream:null,analyser:null,buf:null,micOK:null};
+async function openMic(){
+  if(A.micOK)return true;
+  try{
+    A.ctx=A.ctx||new (window.AudioContext||window.webkitAudioContext)();
+    if(A.ctx.state==='suspended')await A.ctx.resume();
+    A.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=A.ctx.createMediaStreamSource(A.stream);
+    A.analyser=A.ctx.createAnalyser();A.analyser.fftSize=2048;src.connect(A.analyser);
+    A.buf=new Float32Array(2048);A.micOK=true;return true;
+  }catch(e){A.micOK=false;return false}
+}
+function ensureCtx(){A.ctx=A.ctx||new (window.AudioContext||window.webkitAudioContext)();if(A.ctx.state==='suspended')A.ctx.resume();return A.ctx}
+function click(t,accent,soft){const c=ensureCtx();const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=accent?1500:1000;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(soft?0.08:0.25,t+0.003);g.gain.exponentialRampToValueAtTime(0.0001,t+0.04);o.connect(g).connect(c.destination);o.start(t);o.stop(t+0.05)}
+function tone(t,dur,hz){const c=ensureCtx();const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.12,t+0.02);g.gain.setValueAtTime(0.12,t+dur-0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur)}
+function rmsOf(b){let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];return Math.sqrt(e/b.length)}
+// Room noise = a low percentile of levels, capped so an early entrance cannot raise the gate.
+function floorFrom(vals,q){const v=[...vals].sort((a,b)=>a-b);return Math.min(0.01,Math.max(0.0008,v[Math.floor(v.length*q)]||0.0008))}
+function readFrame(){A.analyser.getFloatTimeDomainData(A.buf);return mpm(A.buf,A.ctx.sampleRate,140,1500)}
+
+/* ---------- App state ---------- */
+let view='map', mapWin='30', chk=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function go(v){view=v;document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='view-'+v);document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)go(b.dataset.go)});
+
+function render(){
+  $('#streak').textContent=streak()+' day streak';
+  if(view==='map')renderMap();
+  if(view==='check')renderCheck();
+  if(view==='history')renderHistory();
+  if(view==='horns')renderHorns();
+  if(view==='settings')renderSettings();
+}
+
+/* ---------- Staff drawing ---------- */
+function staffSVG(notes,tmap,opts={}){
+  const sp=9, step=26, left=58, w=left+notes.length*step+20, midY=74, h=opts.h||150;
+  const y=n=>midY-staffPos(n)*(sp/2);
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tendency map on the staff">`;
+  for(let i=-2;i<=2;i++)s+=`<line x1="8" x2="${w-8}" y1="${midY+i*sp}" y2="${midY+i*sp}" stroke="var(--muted)" stroke-width="1"/>`;
+  s+=`<text x="12" y="${midY+2*sp+3}" font-size="${sp*5.2}" font-family="serif" fill="var(--fg)">𝄞</text>`;
+  notes.forEach((n,i)=>{
+    const x=left+i*step+8, yy=y(n), pos=staffPos(n), t=tmap[n], c=t?t.avg:null;
+    for(let p=6;p<=Math.abs(pos);p+=2){const ly=midY-(pos>0?p:-p)*(sp/2);s+=`<line x1="${x-9}" x2="${x+9}" y1="${ly}" y2="${ly}" stroke="var(--muted)" stroke-width="1"/>`}
+    const p=parseNote(n), acc=p.acc==='#'?'♯':p.acc==='b'?'♭':'';
+    s+=`<g class="staff-note" data-note="${n}" tabindex="0" role="button" aria-label="${pretty(n)} ${c==null?'no data':fmtC(c)}">`;
+    s+=`<rect x="${x-13}" y="0" width="${step}" height="${h}" fill="transparent"/>`;
+    if(acc)s+=`<text x="${x-14}" y="${yy+4}" font-size="12" text-anchor="middle" fill="var(--fg)">${acc}</text>`;
+    s+=`<ellipse cx="${x}" cy="${yy}" rx="5.6" ry="4.2" transform="rotate(-20 ${x} ${yy})" fill="${c==null?'none':colorFor(c)}" fill-opacity="${opacityFor(c)}" stroke="${c==null?'var(--line)':colorFor(c)}" stroke-width="1.5"/>`;
+    if(t)s+=`<text x="${x}" y="${h-6}" font-size="11" text-anchor="middle" fill="${colorFor(c)}" font-weight="700">${fmtD(t.drift)}</text>`;
+    s+=`</g>`;
+  });
+  return s+'</svg>';
+}
+
+/* ---------- Map view ---------- */
+function renderMap(){
+  const h=activeHorn(), inst=instOf(h), tier=S.player.tier, rng=h.rangeOverride||inst.ranges[tier];
+  const notes=rangeNotes(rng[0],rng[1]), tmap=tendencies(h.id,mapWin);
+  const hasEx=S.horns.some(x=>x.example);
+  const tiles=notes.filter(n=>tmap[n]).map(n=>{const t=tmap[n];return `<button class="tile" data-note="${n}" style="border-left-color:${colorFor(t.avg)}"><span class="n">${pretty(n)}</span><span class="c num" style="color:${colorFor(t.avg)}">${fmtC(t.avg)} ${fmtD(t.drift)}</span><span class="s">${t.n} session${t.n===1?'':'s'}</span></button>`}).join('');
+  $('#view-map').innerHTML=`
+    ${hasEx&&h.example?`<div class="note-banner"><span>💡</span><div><b>Example data.</b> This horn shows what a month of daily checks looks like. Add your own horn and run a check to start your real map.</div></div>`:''}
+    <div class="card">
+      <div class="row between">
+        <label class="field grow">Horn<select id="map-horn">${S.horns.map(x=>`<option value="${x.id}" ${x.id===h.id?'selected':''}>${esc(x.nickname)}</option>`).join('')}</select></label>
+        <label class="field">Window<select id="map-win">${[['last','Last check'],['7','7 days'],['30','30 days'],['all','All time']].map(o=>`<option value="${o[0]}" ${o[0]===mapWin?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+      </div>
+      <div class="row between small muted"><span>${esc(inst.name)} · ${tier} range ${pretty(rng[0])}–${pretty(rng[1])}</span><span class="num">${Object.keys(tmap).length} notes mapped</span></div>
+      <div class="staffwrap" id="staffwrap">${staffSVG(notes,tmap)}</div>
+      <div class="legend"><span><i style="background:var(--good)"></i>within ±5¢</span><span><i style="background:var(--sharp);opacity:.55"></i><i style="background:var(--sharp)"></i>sharp</span><span><i style="background:var(--flat);opacity:.55"></i><i style="background:var(--flat)"></i>flat</span><span>↗ drifts sharper · ↘ drifts flatter · → steady</span></div>
+    </div>
+    <button class="btn primary big" id="go-check">Start today's check</button>
+    ${tiles?`<div><div class="eyebrow" style="margin-bottom:8px">By note · tap for history</div><div class="tiles">${tiles}</div></div>`:`<p class="muted">No notes mapped in this window yet.</p>`}`;
+  $('#map-horn').onchange=e=>{S.activeHornId=e.target.value;save();render()};
+  $('#map-win').onchange=e=>{mapWin=e.target.value;render()};
+  $('#go-check').onclick=()=>go('check');
+  $('#view-map').querySelectorAll('[data-note]').forEach(el=>{el.addEventListener('click',()=>openNote(el.dataset.note));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openNote(el.dataset.note)}})});
+  const sw=$('#staffwrap');if(sw)sw.scrollLeft=sw.scrollWidth;
+}
+
+/* ---------- Note detail ---------- */
+function lineChart(points,opts={}){
+  const W=520,H=180,pl=38,pr=12,pt=14,pb=28;
+  if(!points.length)return '<p class="muted small">No scored sessions yet.</p>';
+  const ys=points.map(p=>p[1]);let lo=Math.min(-10,...ys),hi=Math.max(10,...ys);lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;
+  const x=i=>pl+(points.length===1?(W-pl-pr)/2:i*(W-pl-pr)/(points.length-1)), y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.label||'Cents over time'}">`;
+  for(let v=lo;v<=hi;v+=5){s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v===0?1.5:0.6}"/>${v%10===0?`<text x="${pl-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)">${v>0?'+':''}${v}</text>`:''}`}
+  s+=`<rect x="${pl}" y="${y(5)}" width="${W-pl-pr}" height="${y(-5)-y(5)}" fill="var(--good)" fill-opacity=".12"/>`;
+  const d=points.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
+  s+=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  points.forEach((p,i)=>{s+=`<circle cx="${x(i)}" cy="${y(p[1])}" r="${i===points.length-1?4.5:3}" fill="${colorFor(p[1])}"/>`});
+  if(opts.xlabels){opts.xlabels.forEach(([i,t])=>{s+=`<text x="${x(i)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--muted)">${t}</text>`})}
+  return s+`<text x="${pl-6}" y="${pt-4}" font-size="9" text-anchor="end" fill="var(--muted)">¢</text></svg>`;
+}
+function openNote(n){
+  const h=activeHorn(),inst=instOf(h);
+  const ss=sessionsFor(h.id,0).filter(s=>s.samples.some(x=>x.note===n&&x.scored)).slice(-30);
+  const pts=ss.map(s=>[s.startedAt,s.samples.find(x=>x.note===n).avgCents]);
+  const xl=pts.length?[[0,shortDate(pts[0][0])],[pts.length-1,shortDate(pts[pts.length-1][0])]]:[];
+  const last=ss.length?ss[ss.length-1].samples.find(x=>x.note===n):null;
+  const seed=inst.tendencies[n], t=tendencies(h.id,'30')[n];
+  const curvePts=last&&last.curve?last.curve.map(p=>[p[0],p[1]]):[];
+  $('#dlg-in').innerHTML=`
+    <div class="row between"><h2>${pretty(n)} <span class="muted small">${esc(inst.fingerings[n]||'')}</span></h2><button class="btn ghost" id="dlg-x" aria-label="Close">✕</button></div>
+    <div class="result"><div><div class="v num" style="color:${colorFor(t?t.avg:null)}">${fmtC(t?t.avg:null)}</div><div class="k">30-day avg</div></div><div><div class="v">${t?fmtD(t.drift):'—'}</div><div class="k">drift</div></div><div><div class="v num">${last?last.stability:'—'}</div><div class="k">stability</div></div></div>
+    ${seed?`<p class="small"><b>Typical ${esc(inst.name)}:</b> ${fmtC(seed[0])} · ${esc(seed[1])}</p>`:`<p class="small muted">No seeded tendency for this note.</p>`}
+    <div><div class="eyebrow">Average cents by session</div>${lineChart(pts,{xlabels:xl,label:'Average cents by session for '+n})}</div>
+    ${curvePts.length?`<div><div class="eyebrow">Latest note, beat by beat</div>${curveChart(curvePts)}</div>`:''}`;
+  const d=$('#dlg');d.showModal();$('#dlg-x').onclick=()=>d.close();
+}
+function curveChart(c){
+  const W=520,H=120,pl=38,pr=12,pt=10,pb=22;const ys=c.map(p=>p[1]);let lo=Math.min(-20,...ys),hi=Math.max(20,...ys);lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;
+  const x=t=>pl+t/4*(W-pl-pr),y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pitch curve over four beats">`;
+  s+=`<rect x="${x(1)}" y="${pt}" width="${x(3)-x(1)}" height="${H-pt-pb}" fill="var(--accent)" fill-opacity=".08"/>`;
+  for(let v=lo;v<=hi;v+=10)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v===0?1.5:.6}"/><text x="${pl-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)">${v>0?'+':''}${v}</text>`;
+  for(let b=0;b<=4;b++)s+=`<text x="${x(b)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--muted)">${b===4?'':'beat '+(b+1)}</text>`;
+  s+=`<path d="${c.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  return s+'</svg>';
+}
+const shortDate=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+
+/* ---------- Check flow ---------- */
+function newCheck(){
+  const h=activeHorn(),inst=instOf(h);
+  return {stage:'setup',h,inst,warm:true,source:'mic',idx:-1,notes:[inst.referenceNote,...inst.dailyCheck[S.player.tier].filter(n=>n!==inst.referenceNote)],phase:'ready',readings:[],results:[],refOffset:0,noiseFloor:h.noiseFloor,timer:null,raf:null};
+}
+function renderCheck(){
+  if(!chk||chk.stage==='done')chk=newCheck();
+  const v=$('#view-check');
+  if(chk.stage==='setup'){
+    v.innerHTML=`
+      <div class="card">
+        <h2>Daily check</h2>
+        <p class="small">Tune the reference note, then hold ${chk.notes.length-1} notes for four beats each at 60 bpm. About three minutes. The click counts you in, then goes silent while you play; watch the ring for the four beats.</p>
+        <div class="note-banner"><span>🎙️</span><div><b>Best readings:</b> a personal mic, a clip-on mic, or a quiet room. The phone's built-in mic works but adds a few cents of jitter.</div></div>
+        <label class="field">Horn<select id="ck-horn">${S.horns.map(x=>`<option value="${x.id}" ${x.id===chk.h.id?'selected':''}>${esc(x.nickname)}</option>`).join('')}</select></label>
+        <div class="row between"><span class="small" style="font-weight:700">Horn is</span><div class="seg" id="ck-warm"><button aria-pressed="${chk.warm}" data-v="1">warmed up</button><button aria-pressed="${!chk.warm}" data-v="0">cold</button></div></div>
+        <div class="small muted">Notes today: ${chk.notes.map(pretty).join(' · ')} <span class="chip">${S.player.tier}</span></div>
+      </div>
+      <button class="btn primary big" id="ck-start">Open the mic and begin</button>
+      <div id="ck-fallback"></div>`;
+    $('#ck-horn').onchange=e=>{S.activeHornId=e.target.value;save();chk=newCheck();renderCheck()};
+    $('#ck-warm').onclick=e=>{const b=e.target.closest('button');if(!b)return;chk.warm=b.dataset.v==='1';renderCheck()};
+    $('#ck-start').onclick=async()=>{
+      $('#ck-start').disabled=true;$('#ck-start').textContent='Opening mic…';
+      const ok=await openMic();
+      if(ok){chk.source='mic';chk.stage='note';try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}renderCheck()}
+      else{
+        $('#ck-start').hidden=true;
+        $('#ck-fallback').innerHTML=`<div class="card accent"><h3>This page can't reach a microphone here</h3><p class="small">The mic needs an HTTPS address, or this file opened in Chrome or Safari on a Mac. Shared preview links can't open it. Here you can still run a check two other ways:</p>
+          <label class="btn" for="ck-file">Upload a recording of each note <input id="ck-file" type="file" accept="audio/*" class="sr"></label>
+          <button class="btn ghost" id="ck-sim">Run a simulated check</button>
+          <p class="small muted">Upload: record one held note (four beats at 60 bpm) in Voice Memos and pick the file when asked. Simulated: plausible data from the seeded tendencies, marked as simulated.</p></div>`;
+        $('#ck-sim').onclick=()=>{chk.source='simulated';chk.stage='note';renderCheck()};
+        $('#ck-file').onchange=e=>{if(e.target.files[0]){chk.source='upload';chk.stage='note';chk.pendingFile=e.target.files[0];renderCheck()}};
+      }
+    };
+    return;
+  }
+  if(chk.stage==='noise'){
+    v.innerHTML=`<div class="card"><h2>Noise check</h2><p class="small">One time per horn. Stay silent for two seconds so the app learns the room's noise floor.</p><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle class="p" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="276.5" stroke-dashoffset="276.5" stroke-linecap="round"/></svg><div class="lbl"><span id="nz-l">2</span><small>seconds</small></div></div><button class="btn primary big" id="nz-go">Measure silence</button></div>`;
+    $('#nz-go').onclick=()=>{
+      $('#nz-go').disabled=true;const t0=performance.now(),vals=[];
+      const tick=()=>{const el=(performance.now()-t0)/1000;const r=readFrame();vals.push(r.rms);setRing(el/2);$('#nz-l').textContent=Math.max(0,Math.ceil(2-el));
+        if(el<2)chk.raf=requestAnimationFrame(tick);else{vals.sort((a,b)=>a-b);chk.noiseFloor=Math.max(0.0008,vals[Math.floor(vals.length*0.9)]);chk.h.noiseFloor=chk.noiseFloor;save();chk.stage='note';renderCheck()}};
+      tick();
+    };
+    return;
+  }
+  if(chk.stage==='note'){renderNote();return}
+  if(chk.stage==='summary'){renderSummary();return}
+}
+function setRing(f){const c=document.querySelector('.ring circle.p');if(c)c.setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,Math.min(1,f)))).toFixed(1))}
+
+function renderNote(){
+  if(chk.idx<0)chk.idx=0;
+  const v=$('#view-check'),n=chk.notes[chk.idx],isRef=chk.idx===0;
+  const inst=chk.inst,f=inst.fingerings[n]||'',res=chk.results[chk.idx];
+  const dots=chk.notes.map((x,k)=>`<i class="${k<chk.idx?'done':k===chk.idx?'cur':''}"></i>`).join('');
+  v.innerHTML=`
+    <div class="card">
+      <div class="row between"><span class="eyebrow">${isRef?'Reference note':'Note '+chk.idx+' of '+(chk.notes.length-1)}</span><span class="chip ${chk.source==='mic'?'':'ex'}">${chk.source}</span></div>
+      <div class="dots">${dots}</div>
+      <div class="bignote"><div class="staffwrap" style="border:0;background:transparent">${noteSVG(n)}</div><div class="fing">${pretty(n)} · ${esc(f)}</div>
+        <p class="small muted" style="text-align:center">${isRef?'Tune this note as you normally would. Everything else is measured against it.':'Play it the way you normally do. Pitch is hidden until the note ends.'}</p></div>
+      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle class="p" cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="276.5" stroke-dashoffset="276.5" stroke-linecap="round"/></svg><div class="lbl"><span id="nt-l">${res?fmtC(res.rel):'4'}</span><small id="nt-s">${res?'relative to '+pretty(chk.notes[0]):'beats'}</small></div></div>
+      <div id="nt-lvl" style="height:6px;border-radius:3px;background:var(--line);overflow:hidden"><div id="nt-lvl-bar" style="height:100%;width:0;background:var(--accent)"></div></div>
+      <div id="nt-res">${res?resultHTML(res):''}${res&&isRef&&!res.scored?'<p class="small muted">Every other note is measured against the reference, so it has to score before the check can continue.</p>':''}</div>
+      <div class="row" id="nt-btns">${res&&isRef&&!res.scored?`<button class="btn primary big" id="nt-replay">Replay the reference note</button>`:res?`<button class="btn ghost" id="nt-replay">Replay note</button><button class="btn primary grow" id="nt-next">${chk.idx===chk.notes.length-1?'See summary':'Next note'}</button>`:`<button class="btn primary big" id="nt-go">${chk.source==='upload'?'Analyze recording':'Count in and play'}</button>`}</div>
+      ${S.player.soundPitch&&chk.source==='mic'?'<p class="small muted">Target pitch sounds during the count-in (Settings).</p>':''}
+    </div>`;
+  if(res){const nx=$('#nt-next');if(nx)nx.onclick=()=>{if(chk.idx===chk.notes.length-1){chk.stage='summary'}else chk.idx++;renderCheck()};$('#nt-replay').onclick=()=>{chk.results[chk.idx]=null;renderCheck()};return}
+  $('#nt-go').onclick=()=>runNote(n);
+}
+function noteSVG(n){
+  const sp=10,w=200,h=130,midY=62,x=120,y=midY-staffPos(n)*(sp/2),pos=staffPos(n),p=parseNote(n),acc=p.acc==='#'?'♯':p.acc==='b'?'♭':'';
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="margin:0 auto" role="img" aria-label="${pretty(n)} on the staff">`;
+  for(let i=-2;i<=2;i++)s+=`<line x1="20" x2="${w-20}" y1="${midY+i*sp}" y2="${midY+i*sp}" stroke="var(--muted)"/>`;
+  s+=`<text x="26" y="${midY+2*sp+3}" font-size="${sp*5.2}" font-family="serif" fill="var(--fg)">𝄞</text>`;
+  for(let q=6;q<=Math.abs(pos);q+=2){const ly=midY-(pos>0?q:-q)*(sp/2);s+=`<line x1="${x-12}" x2="${x+12}" y1="${ly}" y2="${ly}" stroke="var(--muted)"/>`}
+  if(acc)s+=`<text x="${x-17}" y="${y+5}" font-size="15" text-anchor="middle" fill="var(--fg)">${acc}</text>`;
+  s+=`<ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.8" transform="rotate(-20 ${x} ${y})" fill="var(--fg)"/>`;
+  s+=pos<0?`<line x1="${x+6}" x2="${x+6}" y1="${y}" y2="${y-30}" stroke="var(--fg)" stroke-width="1.3"/>`:`<line x1="${x-6}" x2="${x-6}" y1="${y}" y2="${y+30}" stroke="var(--fg)" stroke-width="1.3"/>`;
+  return s+'</svg>';
+}
+function resultHTML(r){
+  if(!r.scored){const d=r.diag||{};let why='';
+    if(d.frames&&d.loud<d.frames*0.3)why='The mic barely heard anything above the room noise. Move closer or play louder.';
+    else if(d.pitched<d.frames*0.3)why='Signal arrived but no clear pitch was found. Reverb, a buzzy speaker, or clipping can cause this.';
+    else if(d.offPitch>d.pitched*0.5)why='A pitch was heard but it was more than 150¢ from the target note. Check the note and the A4 setting.';
+    else if(d.medConf<0.7)why='Pitch was heard but unsteady (confidence '+d.medConf.toFixed(2)+'). A quieter room or a closer mic helps.';
+    else why='Less than one second of steady pitch was found (' + (d.steady||0) + ' s). Hold the note for all four beats.';
+    return `<div class="note-banner"><span>⚠️</span><div><b>Not scored.</b> ${why}<br><span class="small num">frames ${d.frames||0} · with pitch ${d.pitched||0} · above floor ${d.loud||0} · usable ${d.usable||0} · peak ${(d.peak||0).toFixed(3)} vs floor ${(d.floor||0).toFixed(3)}</span></div></div>`}
+  const wn=r.diag&&r.diag.window!==1?`<p class="small muted">Scored on beats ${(r.diag.window+1).toFixed(1)}–${(r.diag.window+3).toFixed(1)} (best steady window).</p>`:'';
+  return `<div class="result"><div><div class="v num" style="color:${colorFor(r.rel)}">${fmtC(r.rel)}</div><div class="k">avg cents</div></div><div><div class="v">${fmtD(r.drift)} <span class="small num">${Math.abs(r.drift)<2?'':Math.abs(r.drift).toFixed(0)+'¢/beat'}</span></div><div class="k">drift</div></div><div><div class="v num">${r.stability}</div><div class="k">stability</div></div></div>${wn}`;
+}
+function analyzeReadings(note,readings,floor){
+  // Score the 2-second window with the most usable frames; beats 2-3 win ties.
+  let best={s:1,count:-1};
+  for(let s=0;s<=2.001;s+=0.1){const c=readings.filter(r=>r.ok&&r.t>=s&&r.t<s+2).length;if(c>best.count||(c===best.count&&Math.abs(s-1)<Math.abs(best.s-1)))best={s:+s.toFixed(1),count:c}}
+  const win=readings.filter(r=>r.t>=best.s&&r.t<best.s+2), good=win.filter(r=>r.ok);
+  // Average into 50 ms bins so live (60 frames/s) and uploaded audio are scored alike.
+  const bins=new Map();
+  good.forEach(r=>{const k=Math.min(39,Math.floor((r.t-best.s)*20+1e-6));const b=bins.get(k)||[0,0];b[0]+=r.cents;b[1]++;bins.set(k,b)});
+  const curve=[...bins.keys()].sort((a,b)=>a-b).map(k=>[+(1+k/20).toFixed(2),+(bins.get(k)[0]/bins.get(k)[1]).toFixed(2)]);
+  const conf=win.length?good.length/win.length:0;
+  const sc=scoreCurve(note,curve.map(p=>p[1]),curve,conf);
+  const pitched=readings.filter(r=>r.hz>0), confs=pitched.map(r=>r.conf).sort((a,b)=>a-b), peak=Math.max(0,...readings.map(r=>r.rms));
+  sc.diag={frames:readings.length,pitched:pitched.length,usable:good.length,steady:+(curve.length/20).toFixed(2),window:best.s,medConf:confs.length?confs[confs.length>>1]:0,peak,floor:floor||0,loud:readings.filter(r=>r.rms>(floor||0.003)*1.6).length,offPitch:readings.filter(r=>r.hz>0&&Math.abs(r.cents)>150).length};
+  return sc;
+}
+function finishNote(n,readings){
+  const t=targetHz(n,chk.inst,S.player.a4);
+  const sc=analyzeReadings(n,readings,chk.noiseFloor);
+  const raw=sc.avgCents;
+  if(chk.idx===0&&sc.scored){chk.refOffset=raw;chk.results.forEach((r,k)=>{if(k&&r&&r.scored)r.rel=+(r.raw-raw).toFixed(1)})}
+  const rel=!sc.scored?null:chk.idx===0?0:+(raw-chk.refOffset).toFixed(1);
+  chk.results[chk.idx]={...sc,raw,rel,targetHz:t};
+  renderCheck();
+}
+function toReading(r,t,target,floor){
+  let hz=r.hz,c=hz>0?cents(hz,target):999;
+  if(hz>0&&Math.abs(c)>150){for(const m of [2,0.5]){const cc=cents(hz*m,target);if(Math.abs(cc)<Math.abs(c)){c=cc;hz=hz*m}}}
+  const ok=hz>0&&r.conf>=0.7&&r.rms>floor*1.6&&Math.abs(c)<=150;
+  return {t,hz,cents:c,conf:r.conf,rms:r.rms,ok};
+}
+async function runNote(n){
+  const target=targetHz(n,chk.inst,S.player.a4);let floor=chk.noiseFloor||0.003;
+  $('#nt-go').disabled=true;
+  if(chk.source==='simulated'){
+    $('#nt-s').textContent='simulating';
+    const seed=(chk.inst.tendencies[n]||[0])[0],base=seed+(Math.random()*8-4)+(chk.idx===0?0:0),drift=(n==='E5'||n==='D5')?-3:(Math.random()*2-1);
+    const readings=[];for(let i=0;i<80;i++){const t=i/20;const c=base+drift*(t-2)+(Math.random()*4-2);readings.push({t,hz:target*Math.pow(2,c/1200),cents:c,conf:.95,rms:.05,ok:true})}
+    setTimeout(()=>finishNote(n,readings),600);return;
+  }
+  if(chk.source==='upload'){
+    const file=chk.pendingFile||await pickFile();if(!file){renderCheck();return}
+    chk.pendingFile=null;$('#nt-s').textContent='analyzing';
+    try{
+      const c=ensureCtx();const ab=await file.arrayBuffer();const audio=await c.decodeAudioData(ab);
+      const sr=audio.sampleRate,ch=audio.getChannelData(0),N=2048,hop=Math.round(sr*0.05);
+      let onset=0;for(let i=0;i+N<ch.length;i+=hop){let e=0;for(let k=0;k<N;k++)e+=ch[i+k]*ch[i+k];if(Math.sqrt(e/N)>0.02){onset=i;break}}
+      const readings=[];for(let i=onset;i+N<ch.length&&(i-onset)/sr<4;i+=hop){const r=mpm(ch.subarray(i,i+N),sr,140,1500);readings.push(toReading(r,(i-onset)/sr,target,0.002))}
+      finishNote(n,readings);
+    }catch(e){$('#nt-res').innerHTML=`<div class="note-banner"><span>⚠️</span><div><b>Couldn't read that file.</b> Try a WAV, M4A or MP3 recording.</div></div>`;$('#nt-go').disabled=false}
+    return;
+  }
+  const c=ensureCtx(),beat=60/60,t0=c.currentTime+0.15,rec0=t0+4*beat,rec1=rec0+4*beat;
+  for(let i=0;i<4;i++){click(t0+i*beat,i===0,false);if(S.player.soundPitch)tone(t0+i*beat,beat*0.9,target)}
+  const readings=[],quiet=[];let floorSet=false;const lbl=$('#nt-l'),sub=$('#nt-s');sub.textContent='count-in';
+  const tick=()=>{
+    const now=c.currentTime;
+    if(now<rec0){lbl.textContent=Math.max(1,Math.min(4,Math.floor((now-t0)/beat)+1));setRing(0);if(now>=t0){A.analyser.getFloatTimeDomainData(A.buf);quiet.push(rmsOf(A.buf))}}
+    else if(now<rec1){if(!floorSet){floorSet=true;if(quiet.length>20&&!S.player.soundPitch){floor=floorFrom(quiet,0.2);chk.noiseFloor=floor}}const t=(now-rec0)/beat;sub.textContent='hold';lbl.textContent=Math.floor(t)+1;setRing(t/4);const rd=toReading(readFrame(),t,target,floor);readings.push(rd);const bar=$('#nt-lvl-bar');if(bar)bar.style.width=Math.min(100,rd.rms/0.15*100).toFixed(0)+'%'}
+    else{sub.textContent='scoring';lbl.textContent='…';finishNote(n,readings);return}
+    chk.raf=requestAnimationFrame(tick);
+  };
+  tick();
+}
+function pickFile(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=()=>res(i.files[0]||null);i.oncancel=()=>res(null);i.click()})}
+
+function renderSummary(){
+  const v=$('#view-check'),h=chk.h,t30=tendencies(h.id,'30');
+  const rows=chk.notes.map((n,i)=>{const r=chk.results[i];const base=t30[n];const delta=r&&r.scored&&base?r.rel-base.avg:null;
+    return `<tr><td><b>${pretty(n)}</b>${i===0?' <span class="chip">ref</span>':''}</td><td class="r num" style="color:${colorFor(r&&r.rel)}">${r&&r.scored?fmtC(r.rel)+' '+fmtD(r.drift):'—'}</td><td class="r num">${base?fmtC(base.avg):'—'}</td><td class="r num">${delta==null?'—':(delta>0?'+':'')+delta.toFixed(0)}</td><td class="r num">${r&&r.scored?r.stability:'—'}</td></tr>`}).join('');
+  v.innerHTML=`<div class="card"><h2>Today's summary</h2><p class="small muted">Reference ${pretty(chk.notes[0])} sat ${fmtC(chk.refOffset)} from A=${S.player.a4}. Other notes are shown relative to it.</p>
+    <div class="tablewrap"><table><thead><tr><th>Note</th><th class="r">Today</th><th class="r">30-day</th><th class="r">Δ</th><th class="r">Stab.</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row"><button class="btn ghost" id="sm-discard">Discard</button><button class="btn primary grow" id="sm-save">Save session</button></div></div>`;
+  $('#sm-save').onclick=()=>{
+    const samples=chk.notes.map((n,i)=>{const r=chk.results[i]||{scored:false};return {note:n,avgCents:r.scored?r.rel:null,rawCents:r.scored?r.raw:null,drift:r.scored?r.drift:null,stability:r.scored?r.stability:null,confidence:r.confidence||0,scored:!!r.scored,curve:r.curve||[]}});
+    S.sessions.push({id:uid(),hornId:h.id,startedAt:new Date().toISOString(),a4:S.player.a4,warm:chk.warm,referenceNote:chk.notes[0],referenceOffsetCents:chk.refOffset,tempoBpm:60,beatsPerNote:4,source:chk.source,samples});
+    save();chk.stage='done';chk=null;mapWin='last';go('map');
+  };
+  $('#sm-discard').onclick=()=>{chk=null;go('map')};
+}
+
+/* ---------- History ---------- */
+function renderHistory(){
+  const ss=[...S.sessions].sort((a,b)=>Date.parse(b.startedAt)-Date.parse(a.startedAt));
+  const hornName=id=>{const h=S.horns.find(x=>x.id===id);return h?h.nickname:'(deleted horn)'};
+  $('#view-history').innerHTML=`<h2>Sessions</h2>`+(ss.length?`<div class="list">${ss.map(s=>`<button class="item" data-sid="${s.id}"><div class="grow"><div class="t">${new Date(s.startedAt).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} <span class="muted small">${new Date(s.startedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span></div><div class="small muted">${esc(hornName(s.hornId))} · ${s.samples.filter(x=>x.scored).length} notes · ${s.warm?'warm':'cold'}</div></div><span class="chip ${s.source==='mic'?'':'ex'}">${s.source}</span></button>`).join('')}</div>`:'<p class="muted">No sessions yet.</p>');
+  $('#view-history').querySelectorAll('[data-sid]').forEach(b=>b.onclick=()=>openSession(b.dataset.sid));
+}
+function openSession(id){
+  const s=S.sessions.find(x=>x.id===id);
+  $('#dlg-in').innerHTML=`<div class="row between"><h2>${new Date(s.startedAt).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</h2><button class="btn ghost" id="dlg-x" aria-label="Close">✕</button></div>
+    <p class="small muted">Reference ${pretty(s.referenceNote)} ${fmtC(s.referenceOffsetCents)} from A=${s.a4} · ${s.warm?'warmed up':'cold'} · ${s.source}</p>
+    <div class="tablewrap"><table><thead><tr><th>Note</th><th class="r">Cents</th><th class="r">Drift</th><th class="r">Stab.</th></tr></thead><tbody>${s.samples.map(x=>`<tr><td>${pretty(x.note)}</td><td class="r num" style="color:${colorFor(x.avgCents)}">${x.scored?fmtC(x.avgCents):'—'}</td><td class="r">${x.scored?fmtD(x.drift):'—'}</td><td class="r num">${x.scored?x.stability:'—'}</td></tr>`).join('')}</tbody></table></div>
+    <button class="btn ghost" id="dlg-del">Delete this session</button>`;
+  const d=$('#dlg');d.showModal();$('#dlg-x').onclick=()=>d.close();
+  $('#dlg-del').onclick=()=>{S.sessions=S.sessions.filter(x=>x.id!==id);save();d.close();render()};
+}
+
+/* ---------- Horns ---------- */
+function renderHorns(){
+  $('#view-horns').innerHTML=`<h2>Horns</h2><div class="list">${S.horns.map(h=>{const n=S.sessions.filter(s=>s.hornId===h.id).length;const last=sessionsFor(h.id,0).slice(-1)[0];return `<div class="item" style="cursor:default"><div class="grow"><div class="t">${esc(h.nickname)} ${h.example?'<span class="chip ex">example</span>':''}${h.id===S.activeHornId?'<span class="chip">active</span>':''}</div><div class="small muted">${esc(instOf(h).name)}${h.make||h.model?' · '+esc([h.make,h.model].filter(Boolean).join(' ')):''} · ${n} session${n===1?'':'s'}${last?' · last '+shortDate(last.startedAt):''}</div></div><button class="btn ghost small" data-use="${h.id}">Use</button><button class="btn ghost small" data-del="${h.id}" aria-label="Delete ${esc(h.nickname)}">✕</button></div>`}).join('')}</div>
+    <div class="card"><h3>Add a horn</h3>
+      <label class="field">Nickname<input type="text" id="hn-nick" placeholder="e.g. Xeno, school horn"></label>
+      <div class="row"><label class="field grow">Make<input type="text" id="hn-make" placeholder="Yamaha"></label><label class="field grow">Model<input type="text" id="hn-model" placeholder="YTR-8335"></label></div>
+      <label class="field">Instrument<select id="hn-inst"><option value="trumpet-bb">Bb Trumpet</option></select><span class="muted" style="font-weight:400">More band instruments come with the registry in the next build.</span></label>
+      <button class="btn primary" id="hn-add">Add horn</button></div>`;
+  $('#view-horns').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{S.activeHornId=b.dataset.use;save();render()});
+  $('#view-horns').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const h=S.horns.find(x=>x.id===b.dataset.del);confirmDlg(`Delete ${esc(h.nickname)} and its ${S.sessions.filter(s=>s.hornId===h.id).length} sessions?`,()=>{S.horns=S.horns.filter(x=>x.id!==h.id);S.sessions=S.sessions.filter(s=>s.hornId!==h.id);if(S.activeHornId===h.id)S.activeHornId=S.horns[0]?S.horns[0].id:null;if(!S.horns.length)seedExample();save();render()})});
+  $('#hn-add').onclick=()=>{const nick=$('#hn-nick').value.trim();if(!nick){$('#hn-nick').focus();return}const h={id:uid(),nickname:nick,instrumentId:$('#hn-inst').value,make:$('#hn-make').value.trim(),model:$('#hn-model').value.trim(),noiseFloor:null,createdAt:new Date().toISOString()};S.horns.push(h);S.activeHornId=h.id;save();render()};
+}
+function confirmDlg(msg,yes){$('#dlg-in').innerHTML=`<p>${msg}</p><div class="row"><button class="btn ghost" id="dlg-x">Keep</button><button class="btn primary grow" id="dlg-yes">Delete</button></div>`;const d=$('#dlg');d.showModal();$('#dlg-x').onclick=()=>d.close();$('#dlg-yes').onclick=()=>{d.close();yes()}}
+
+/* ---------- Accuracy test (0.2.0) ---------- */
+const TEST_PLAN=[['In tune 1',0],['In tune 2',0],['In tune 3',0],['Flat 5',-5],['Flat 6',-6],['Flat 7',-7],['Sharp 2',2],['Sharp 5',5],['Sharp 10',10]];
+// Trumpet-like drone: eight harmonics, light vibrato, breath noise, short attack and release.
+function synthDrone(hz,secs,sr,seed){
+  let s=seed>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296*2-1};
+  const n=Math.round(sr*secs),out=new Float32Array(n),amps=[1,0.75,0.55,0.4,0.28,0.18,0.12,0.08];let ph=0;
+  for(let i=0;i<n;i++){const t=i/sr,f=hz*Math.pow(2,0.6*Math.sin(2*Math.PI*5.5*t)/1200);ph+=2*Math.PI*f/sr;let v=0;
+    for(let k=0;k<8;k++)v+=amps[k]*Math.sin((k+1)*ph);
+    out[i]=v/2.6*0.35*Math.min(1,t/0.08)*Math.min(1,(secs-t)/0.1)+0.004*rnd()}
+  return out;
+}
+function testOut(html){const o=$('#tm-out');if(o)o.innerHTML=html}
+function renderTest(rows,tol,title){
+  const ref=rows[0].sc.scored?rows[0].sc.avgCents:null;let pass=0;
+  const body=rows.map(r=>{const rel=r.sc.scored&&ref!=null?r.sc.avgCents-ref:null,err=rel==null?null:rel-r.off,ok=err!=null&&Math.abs(err)<=tol;if(ok)pass++;
+    return `<tr><td>${r.label}</td><td class="r num">${(r.off>0?'+':'')+r.off}</td><td class="r num">${rel==null?'—':(rel>0?'+':'')+rel.toFixed(1)}</td><td class="r num">${err==null?'—':(err>0?'+':'')+err.toFixed(1)}</td><td class="r num">${r.sc.scored?r.sc.stability:'—'}</td><td class="r" style="color:var(--${ok?'good':'sharp'});font-weight:700">${ok?'pass':rel==null?'no score':'fail'}</td></tr>`}).join('');
+  const three=rows.slice(0,3).filter(r=>r.sc.scored).map(r=>r.sc.avgCents),spread=three.length===3?Math.max(...three)-Math.min(...three):null;
+  const bad=rows.find(r=>!r.sc.scored),d=bad?bad.sc.diag:null;
+  testOut(`<p><b>${title}: ${pass} of ${rows.length} within ±${tol}¢.</b></p>
+    <p class="small muted">Readings are relative to drone 1.${ref!=null?' Drone 1 read '+(ref>0?'+':'')+ref.toFixed(1)+'¢ from A='+S.player.a4+'.':''}${spread!=null?' The three in-tune drones agree to '+spread.toFixed(1)+'¢.':''}</p>
+    <div class="tablewrap"><table><thead><tr><th>Drone</th><th class="r">Sent</th><th class="r">Read</th><th class="r">Error</th><th class="r">Stab.</th><th class="r">Result</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${d?`<p class="small muted num">First unscored drone: frames ${d.frames} · with pitch ${d.pitched} · above floor ${d.loud} · steady ${d.steady} s · peak ${d.peak.toFixed(3)} vs floor ${d.floor.toFixed(3)}</p>`:''}`);
+}
+function runInternalTest(){
+  const sr=44100,N=2048,hop=Math.round(sr*0.05),target=targetHz('C5',REGISTRY['trumpet-bb'],S.player.a4);
+  const rows=TEST_PLAN.map(([label,off],i)=>{const sig=synthDrone(target*Math.pow(2,off/1200),4,sr,i+1),readings=[];
+    for(let p=0;p+N<sig.length;p+=hop)readings.push(toReading(mpm(sig.subarray(p,p+N),sr,140,1500),p/sr,target,0.002));
+    return {label,off,sc:analyzeReadings('C5',readings,0.002)}});
+  renderTest(rows,1,'Internal test (no mic)');
+}
+let testBusy=false;
+async function runAirTest(){
+  if(testBusy)return;
+  if(!(await openMic())){testOut('<div class="note-banner"><span>⚠️</span><div><b>No microphone here.</b> Run this from an HTTPS address, or from the file opened in Chrome or Safari on a Mac.</div></div>');return}
+  testBusy=true;
+  try{
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+    const c=A.ctx,sr=c.sampleRate,target=targetHz('C5',REGISTRY['trumpet-bb'],S.player.a4);
+    const collect=(secs,fn)=>new Promise(res=>{const t0=c.currentTime;const tick=()=>{const t=c.currentTime-t0;if(t>=secs){res();return}fn(t);requestAnimationFrame(tick)};tick()});
+    testOut('<p class="small muted">Measuring room noise. Stay quiet for a second…</p>');
+    const nz=[];await collect(1,()=>{A.analyser.getFloatTimeDomainData(A.buf);nz.push(rmsOf(A.buf))});
+    const floor=floorFrom(nz,0.9),rows=[];
+    for(let i=0;i<TEST_PLAN.length;i++){
+      const [label,off]=TEST_PLAN[i];
+      testOut(`<p class="small muted">Playing drone ${i+1} of ${TEST_PLAN.length} (${label}). Turn the volume up and keep the room quiet…</p>`);
+      const sig=synthDrone(target*Math.pow(2,off/1200),4,sr,i+1),buf=c.createBuffer(1,sig.length,sr);buf.getChannelData(0).set(sig);
+      const src=c.createBufferSource();src.buffer=buf;src.connect(c.destination);src.start();
+      const readings=[];await collect(4.2,t=>readings.push(toReading(readFrame(),t,target,floor)));
+      rows.push({label,off,sc:analyzeReadings('C5',readings,floor)});
+      await collect(0.5,()=>{});
+    }
+    renderTest(rows,3,'Speaker-to-mic test');
+  }catch(e){testOut('<div class="note-banner"><span>⚠️</span><div><b>The test stopped.</b> '+esc(e.message||e)+'</div></div>')}
+  testBusy=false;
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  const p=S.player;
+  $('#view-settings').innerHTML=`<h2>Settings</h2>
+    <div class="card">
+      <label class="field">Level (sets range and daily notes)<select id="st-tier">${['beginner','intermediate','advanced','pro'].map(t=>`<option value="${t}" ${p.tier===t?'selected':''}>${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}</select></label>
+      <label class="field">A4 reference<select id="st-a4">${[440,441,442,443,444].map(a=>`<option value="${a}" ${p.a4===a?'selected':''}>A = ${a} Hz</option>`).join('')}</select></label>
+      <label class="switch"><span>Sound the target pitch during the count-in</span><input type="checkbox" id="st-pitch" ${p.soundPitch?'checked':''}></label>
+      <label class="switch"><span>Daily reminder</span><input type="checkbox" id="st-rem" ${p.reminder?'checked':''}></label>
+      <label class="field">Reminder time<input type="time" id="st-time" value="${p.reminderTime}"></label>
+      <p class="small muted">Reminders and streak notifications arrive with the native app; this prototype only records the preference.</p>
+    </div>
+    <div class="card"><h3>Accuracy test</h3>
+      <p class="small">Nine written-C5 drones: in tune three times, then 5, 6 and 7¢ flat, then 2, 5 and 10¢ sharp. The app plays them, reads them back and checks each reading. Nothing is saved to your sessions.</p>
+      <div class="row"><button class="btn" id="tm-int">Internal test (no mic)</button><button class="btn primary grow" id="tm-air">Speaker-to-mic test</button></div>
+      <p class="small muted">Speaker-to-mic takes about 45 seconds and should read within ±3¢ in a quiet room. Internal should read within ±1¢ anywhere.</p>
+      <div id="tm-out"></div>
+    </div>
+    <div class="card"><h3>Data</h3><p class="small muted">Everything is stored on this device only. ${S.sessions.length} sessions, ${S.horns.length} horns.</p>
+      <p class="small muted num">Tendency Tracker v${APP_VERSION}</p>
+      <button class="btn" id="st-copy">Copy all data as JSON</button>
+      ${S.horns.some(h=>h.example)?'<button class="btn ghost" id="st-clear-ex">Remove the example horn</button>':''}
+      <button class="btn ghost" id="st-reset">Reset everything</button></div>`;
+  $('#tm-int').onclick=runInternalTest;$('#tm-air').onclick=runAirTest;
+  $('#st-tier').onchange=e=>{p.tier=e.target.value;save()};
+  $('#st-a4').onchange=e=>{p.a4=+e.target.value;save()};
+  $('#st-pitch').onchange=e=>{p.soundPitch=e.target.checked;save()};
+  $('#st-rem').onchange=e=>{p.reminder=e.target.checked;save()};
+  $('#st-time').onchange=e=>{p.reminderTime=e.target.value;save()};
+  $('#st-copy').onclick=async()=>{const txt=JSON.stringify(S,null,1);try{await navigator.clipboard.writeText(txt);$('#st-copy').textContent='Copied'}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();$('#st-copy').textContent='Select and copy the text below';ta.style.cssText='width:100%;height:160px;margin-top:8px';$('#st-copy').after(ta)}};
+  const ce=$('#st-clear-ex');if(ce)ce.onclick=()=>{S.horns=S.horns.filter(h=>!h.example);S.sessions=S.sessions.filter(s=>S.horns.some(h=>h.id===s.hornId));if(!S.horns.length){seedExample()}else S.activeHornId=S.horns[0].id;save();render()};
+  $('#st-reset').onclick=()=>confirmDlg('Erase all horns and sessions on this device?',()=>{S=fresh();seedExample();save();render()});
+}
+
+render();
+</script>
+
+</body></html>
