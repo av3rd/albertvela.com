@@ -1,0 +1,1294 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>LaserGrid</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single dark console. Top bar → file strip → waveform on a perspective laser grid → transport → met → region list. Single-theme by design: this is a neon night-drive instrument. */
+:root{
+  --bg:#07070f; --panel:#0e0e1c; --panel2:#151527; --line:#23234a;
+  --fg:#e8e9ff; --muted:#8486b3;
+  --blue:#2de2ff; --red:#ff2a6d; --amber:#ffd166;
+  --blue-dim:rgba(45,226,255,.22); --red-dim:rgba(255,42,109,.22);
+  --display:"Orbitron","Avenir Next Condensed","Helvetica Neue",Arial,sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px;
+  background-image:linear-gradient(rgba(45,226,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(45,226,255,.035) 1px,transparent 1px);background-size:40px 40px}
+.app{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.12em;text-transform:uppercase;margin:0;
+  background:linear-gradient(180deg,var(--blue) 0 48%,var(--red) 52% 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(45,226,255,.35))}
+.tag{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.ver{font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;color:var(--muted);-webkit-text-fill-color:var(--muted);filter:none;vertical-align:middle;margin-left:6px}
+.strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
+.strip.over{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 0 18px var(--blue-dim)}
+.strip .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.strip .meta{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:6px;padding:7px 12px;font:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;line-height:1.2}
+.btn:hover{border-color:var(--blue)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.blue{background:var(--blue);color:#061018;border-color:transparent;font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.btn.red{background:var(--red);color:#fff;border-color:transparent;font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.btn.amber{background:var(--amber);color:#1a1200;border-color:transparent;font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.btn.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 10px rgba(255,209,102,.25)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.icon{padding:5px 8px;font-family:var(--mono)}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex}
+.seg .btn{border-radius:0;margin-left:-1px;font-size:12px;padding:7px 10px}
+.seg .btn:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg .btn:last-child{border-radius:0 6px 6px 0}
+.seg .btn.on{position:relative;z-index:1;background:rgba(255,209,102,.12)}
+.kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted);margin-left:2px}
+.btn.blue .kbd,.btn.red .kbd,.btn.amber .kbd{color:inherit;border-color:rgba(0,0,0,.25);opacity:.75}
+.wavewrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#05050c;box-shadow:inset 0 0 40px rgba(45,226,255,.06)}
+canvas{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.undo{position:absolute;top:44px;transform:translateX(-50%);background:var(--red);color:#fff;border:0;border-radius:999px;padding:6px 12px;font:600 12px var(--font);cursor:pointer;box-shadow:0 0 14px rgba(255,42,109,.5);white-space:nowrap;z-index:2;transition:opacity .4s}
+.undo.fade{opacity:0;pointer-events:none}
+.dock{display:none}
+@media (max-width:640px){
+  .dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;gap:8px;justify-content:center;align-items:center;
+    padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+    background:rgba(7,7,15,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+  .dock .btn{flex:1;justify-content:center;padding:12px 6px}
+  .dock .btn.icon{flex:0 0 auto;padding:12px 12px}
+  .app{padding-bottom:84px}
+}
+#wave{height:260px;cursor:crosshair}
+.zoom{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+.clock{font-family:var(--mono);font-size:22px;font-variant-numeric:tabular-nums;color:var(--blue);text-shadow:0 0 12px var(--blue-dim);min-width:8ch}
+.sub{color:var(--muted);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-h h2{font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--muted);font-weight:500}
+.panel-h[role=button]{cursor:pointer;min-height:44px;user-select:none;-webkit-user-select:none}
+.panel-h[role=button]:hover h2{color:var(--fg)}
+.panel-h:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.chev{display:inline-block;color:var(--muted);font-size:12px;width:12px;transition:transform .15s}
+.panel.closed .chev{transform:rotate(-90deg)}
+.panel.closed .panel-h{border-bottom:0}
+.panel.closed .panel-b{display:none}
+.sum{color:var(--muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid var(--line)}
+.gearrow{border-top:1px dashed var(--line)}
+.help p{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.6}
+.beta{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--display);font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#1a1200;-webkit-text-fill-color:#1a1200;background:var(--amber);border-radius:4px;padding:3px 7px;filter:none;box-shadow:0 0 10px rgba(255,209,102,.45)}
+footer.foot{color:var(--muted);font-size:12px;line-height:1.7;text-align:center;padding:10px 0 4px;border-top:1px solid var(--line)}
+footer.foot a{color:var(--blue);text-decoration:none;border-bottom:1px solid rgba(45,226,255,.35)}
+footer.foot a:hover{border-bottom-color:var(--blue)}
+.modal{position:fixed;inset:0;z-index:300;background:rgba(4,4,10,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-left,0px));padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:720px;width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(45,226,255,.15),0 0 40px rgba(45,226,255,.12)}
+.sheet-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sheet-h h2{font-family:var(--display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--amber);font-weight:700;flex:1}
+.sheet-b{padding:14px 18px;overflow:auto;color:var(--fg);font-size:14px;line-height:1.6;min-height:0}
+.sheet-b h3{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin:16px 0 4px;font-weight:500}
+.sheet-b h3:first-child{margin-top:0}
+.sheet-b p,.sheet-b li{margin:0 0 8px;color:var(--fg)}
+.sheet-b ul{padding-left:20px;margin:0 0 8px}
+.sheet-b .lead{font-size:16px;font-weight:600;color:var(--amber)}
+.sheet-b .meta{color:var(--muted);font-size:12px}
+.sheet-f{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.ended{position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;
+  background-image:linear-gradient(rgba(45,226,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(45,226,255,.05) 1px,transparent 1px);background-size:40px 40px}
+.ended .box{max-width:520px}
+.ended .logo{font-size:28px;display:block;margin-bottom:18px}
+.ended p{color:var(--fg);font-size:16px;line-height:1.6;margin:0 0 10px}
+.ended p.sub{color:var(--muted);font-size:14px}
+.help p:last-child{margin:0}
+.help b{color:var(--fg)}
+.met{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px}
+.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.f b{font-family:var(--display);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.bpm{font:500 20px var(--mono);width:5ch;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--amber);padding:3px 6px;text-align:center;font-variant-numeric:tabular-nums}
+select,input[type=range]{font:inherit;color:var(--fg)}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-size:13px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:110px;height:22px;background:transparent;accent-color:var(--amber);cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--amber) var(--pct,70%),var(--line) var(--pct,70%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--amber)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--amber);border:2px solid #1a1200;margin-top:-6px;box-shadow:0 0 10px rgba(255,209,102,.5)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--amber);border:2px solid #1a1200;box-shadow:0 0 10px rgba(255,209,102,.5)}
+.panel.live{border-color:var(--amber);box-shadow:0 0 0 1px rgba(255,209,102,.35),0 0 18px rgba(255,209,102,.12)}
+.metfor{font-family:var(--display);font-size:13px;letter-spacing:.04em;color:var(--amber);font-weight:700;text-shadow:0 0 10px rgba(255,209,102,.35)}
+.metfor.none{color:var(--muted);font-weight:500;text-shadow:none;font-family:var(--font);font-size:12px;letter-spacing:0}
+input[type=checkbox]{accent-color:var(--amber);width:15px;height:15px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-family:var(--display);font-weight:500;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+tr.sel td{background:rgba(255,209,102,.07)}
+tr:hover td{background:rgba(45,226,255,.05)}
+tr.sel:hover td{background:rgba(255,209,102,.1)}
+.sw{width:10px;height:22px;border-radius:2px;display:inline-block}
+input.lab{font:inherit;background:transparent;border:1px solid transparent;border-radius:4px;color:var(--fg);padding:4px 6px;width:100%;min-width:90px}
+input.lab:hover{border-color:var(--line)}
+input.lab:focus{border-color:var(--blue);background:var(--panel2)}
+.t{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.t.b{color:var(--fg)}
+.t.a{color:var(--amber)}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.tablewrap{overflow-x:auto}
+.empty{padding:18px 12px;color:var(--muted);text-align:center}
+.status{font-size:12px;color:var(--muted);min-height:1.3em;padding:6px 10px}
+.status.err{color:var(--red)}
+.help{color:var(--muted);font-size:12px;line-height:1.7}
+.show-sm{display:none}
+.simple .full-only{display:none!important}
+.full .simple-only{display:none!important}
+.simple #tbl .hide-sm,.simple #tbl .show-sm{display:none!important}
+.simple .acts .btn:not([data-a="del"]){display:none}
+.simple #tbl td{padding:8px 8px}
+.simple #tbl input.lab{font-size:16px;font-weight:500}
+.simple #tbl tbody tr{cursor:pointer}
+.simple .btn.big{padding:12px 18px;font-size:14px}
+@media (max-width:640px){.simple .kbd{display:none}}
+.viewsw .btn{font-size:11px;padding:5px 9px}
+.speedstrip{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.speedstrip b{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;color:var(--muted)}
+.speedstrip input[type=range]{flex:1;width:auto;height:36px}
+.speedstrip input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px}
+.speedstrip input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-10px}
+.speedstrip input[type=range]::-moz-range-track{height:8px;border-radius:4px}
+.speedstrip input[type=range]::-moz-range-progress{height:8px;border-radius:4px}
+.speedstrip input[type=range]::-moz-range-thumb{width:24px;height:24px}
+.speedval{font-family:var(--mono);font-size:20px;color:var(--amber);min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+.speedsub{font-family:var(--mono);font-size:11px;color:var(--muted);display:block;text-align:right}
+.hints{background:var(--panel);border:1px solid var(--amber);border-radius:8px;padding:12px 14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 0 14px rgba(255,209,102,.12)}
+.hints ol{margin:0;padding-left:20px;flex:1;min-width:220px;font-size:14px;line-height:1.7}
+.hints b{color:var(--amber)}
+@media (max-width:640px){.clock{font-size:18px}#wave{height:200px}.hide-sm{display:none}.show-sm{display:block;font-size:11px;padding-left:6px;color:var(--amber)}
+  input.lab{min-width:70px}.acts{gap:2px}.acts .btn{padding:5px 6px}td{padding:4px 5px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <h1 class="logo">LaserGrid <span class="ver" id="ver"></span><span class="beta">Beta</span></h1>
+    <div class="row" style="gap:10px"><div class="tag full-only">Mark the spots. Find them fast.</div><div class="seg viewsw" id="viewSw" role="group" aria-label="View"><button class="btn" type="button" data-v="simple" title="Pins, play and speed">Simple</button><button class="btn" type="button" data-v="full" title="Regions, met, set lists, export">Full</button></div><button class="btn icon sm" type="button" id="helpBtn" title="Help and keys" aria-expanded="false">ⓘ</button></div>
+  </header>
+
+  <div class="strip" id="drop" tabindex="0" role="button" aria-label="Choose an audio, video or LaserGrid project file">
+    <button class="btn" type="button" id="pick">Open…</button>
+    <div class="name" id="fname">Sample: 16-bar drill track (synthesized)</div>
+    <div class="meta" id="fmeta"></div>
+    <input type="file" id="file" accept="audio/*,video/*,.wav,.aif,.aiff,.mp3,.m4a,.mp4,.mov,.m4v,.json,.lasergrid" hidden>
+  </div>
+
+  <div class="wavewrap">
+    <canvas id="wave" aria-label="Waveform with regions and markers"></canvas>
+    <button class="undo fade" type="button" id="undoChip" hidden>✕ Remove new region</button>
+    <div class="zoom">
+      <button class="btn icon sm" type="button" id="zin" title="Zoom in">+</button>
+      <button class="btn icon sm" type="button" id="zout" title="Zoom out">−</button>
+      <button class="btn icon sm" type="button" id="zfit" title="Fit whole file">fit</button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="seg" role="group" aria-label="Navigate">
+      <button class="btn icon full-only" type="button" id="navStart" title="Go to the beginning (Home or 0)">|◀</button>
+      <button class="btn icon" type="button" id="navRegion" title="Back to the start of this pin; again for the previous one (B)">◀|</button>
+      <button class="btn icon full-only" type="button" id="navNext" title="Go to the next region (N)">|▶</button>
+    </div>
+    <button class="btn blue" type="button" id="play" title="Play / pause (Space)">▶ Play</button>
+    <button class="btn amber full-only" type="button" id="countin" title="Count in, then play the selected region (C)">♩ Count-in <span class="kbd">C</span></button>
+    <button class="btn simple-only" type="button" id="sLoop" title="Repeat the selected pin (L)">↻ Loop</button>
+    <div class="seg full-only" id="modes" role="group" aria-label="Play mode (L cycles)">
+      <button class="btn" type="button" data-m="through" title="Keep playing past the end of the region">Through</button>
+      <button class="btn" type="button" data-m="once" title="Play the selected region once and stop">Once</button>
+      <button class="btn" type="button" data-m="loop" title="Repeat the selected region seamlessly">Loop</button>
+      <button class="btn" type="button" data-m="countloop" title="Count in before every pass of the region">Count + Loop</button>
+    </div>
+    <div class="clock" id="clock">0:00.00</div>
+    <div class="spacer"></div>
+    <button class="btn red big" type="button" id="mark" title="Drop a pin at the playhead (M)">● <span class="full-only">Mark</span><span class="simple-only">Pin</span> <span class="kbd">M</span></button>
+    <button class="btn full-only" type="button" id="endr" title="End the open marker as a region here (E)">End region <span class="kbd">E</span></button>
+  </div>
+
+  <div class="speedstrip simple-only">
+    <b>Speed</b>
+    <input type="range" id="sSpeed" min="50" max="120" step="1" value="100" aria-label="Playback speed, pitch stays the same">
+    <div><span class="speedval" id="sSpeedV">100%</span><span class="speedsub" id="sSpeedSub">same pitch</span></div>
+    <button class="btn sm" type="button" id="sSpeedReset" title="Back to full speed">100%</button>
+  </div>
+
+  <div class="hints simple-only" id="hints" hidden>
+    <ol>
+      <li>Press <b>Play</b>, then tap <b>● Pin</b> at each spot you want to find again.</li>
+      <li><b>Tap a pin</b> in the list to play from it. Type to rename it.</li>
+      <li>Drag <b>Speed</b> to slow it down. The pitch doesn't change.</li>
+    </ol>
+    <button class="btn amber" type="button" id="hintsOk">Got it</button>
+  </div>
+
+  <div class="panel" id="regPanel" data-key="reg">
+    <div class="panel-h" role="button" tabindex="0" aria-expanded="true">
+      <span class="chev">▾</span><h2><span class="full-only">Regions</span><span class="simple-only">Pins</span></h2>
+      <span class="sum" id="count"></span>
+      <div class="spacer"></div>
+      <button class="btn sm" type="button" id="save" title="Save a .lasergrid.json project file">Save</button>
+    </div>
+    <div class="panel-b">
+      <div class="tablewrap">
+        <table id="tbl">
+          <thead><tr><th></th><th>Label</th><th>Start</th><th class="hide-sm">End</th><th class="hide-sm">Length</th><th class="hide-sm">Tempo</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>No regions yet. Press Play, then tap <b>M</b> at each spot you want to find again. Press <b>E</b> to turn the last marker into a region. Or drag across the waveform.</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn sm" type="button" id="copy" title="Copy the list as text">Copy list</button>
+        <button class="btn sm" type="button" id="clear">Clear all</button>
+        <span class="spacer"></span>
+        <button class="btn sm" type="button" id="undoDel" hidden>Undo delete</button><span class="sub full-only">＋ on a region adds it to a set list</span><span class="sub simple-only">Met, set lists and export are in Full view</span>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <div class="panel full-only" id="metPanel" data-key="met">
+    <div class="panel-h" role="button" tabindex="0" aria-expanded="false">
+      <span class="chev">▾</span><h2>Met</h2>
+      <span class="metfor none" id="metFor">Defaults for new regions</span>
+      <span class="sum" id="metSum"></span>
+      <div class="spacer"></div>
+    </div>
+    <div class="panel-b">
+      <div class="met">
+        <label class="f"><b>Tempo</b> <input class="bpm" id="bpm" type="text" inputmode="decimal" placeholder="—" aria-label="BPM"> <span>bpm</span></label>
+        <button class="btn" type="button" id="tap" title="Tap along with the beat (T)">Tap <span class="kbd">T</span></button>
+        <label class="f"><b>Count-in</b> <select id="cin" aria-label="Count-in beats"><option>4</option><option>3</option><option>6</option><option>8</option></select></label>
+        <label class="f"><b>Speed</b> <input type="range" id="speed" min="50" max="120" step="1" value="100" aria-label="Playback speed, pitch preserved"> <span class="t a" id="speedV" style="min-width:4ch">100%</span></label>
+        <button class="btn sm" type="button" id="speedReset" title="Use the project default speed for this region">default</button>
+        <span class="spacer"></span>
+        <button class="btn sm" type="button" id="applyAll" title="Copy this tempo, count-in and speed to every region">Apply to all</button>
+        <button class="btn sm" type="button" id="gear" title="Click sound, subdivision, level" aria-expanded="false">⚙ Click</button>
+      </div>
+      <div class="met gearrow" id="gearRow" hidden>
+        <label class="f"><input type="checkbox" id="through"> Click through region</label>
+        <label class="f"><b>Subdiv</b> <select id="subdiv" aria-label="Subdivision"><option value="1">♩ quarters</option><option value="2">♫ eighths</option><option value="3">triplets</option><option value="4">sixteenths</option></select></label>
+        <label class="f"><b>Sound</b> <select id="sound" aria-label="Click sound"><option value="wood">Wood</option><option value="beep">Beep</option><option value="hat">Hat</option><option value="bell">Cowbell</option></select></label>
+        <label class="f"><b>Level</b> <input type="range" id="clickvol" min="0" max="100" value="70" aria-label="Click level"></label>
+        <button class="btn sm" type="button" id="test" title="Hear the click">Test click</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel full-only" id="setPanel" data-key="set">
+    <div class="panel-h" role="button" tabindex="0" aria-expanded="true">
+      <span class="chev">▾</span><h2>Set list</h2>
+      <span class="sum" id="setInfo"></span>
+      <div class="spacer"></div>
+      <button class="btn amber sm" type="button" id="runSet">▶ Run set</button>
+    </div>
+    <div class="panel-b">
+      <div class="tablewrap">
+        <table><thead><tr><th>#</th><th>Region</th><th>Length</th><th>Reps</th><th></th></tr></thead><tbody id="setRows"></tbody></table>
+        <div class="empty" id="setEmpty">Press <b>＋</b> on regions above to add them here in order.</div>
+      </div>
+      <div class="toolbar">
+        <label class="f"><b>Gap</b> <input class="bpm" id="gap" type="text" inputmode="decimal" value="5" aria-label="Seconds between steps" style="width:4ch;font-size:15px"> <span>s</span></label>
+        <label class="f"><input type="checkbox" id="setCount" checked> Count-in each</label>
+        <label class="f"><input type="checkbox" id="setLoop"> Loop set</label>
+        <span class="spacer"></span>
+        <button class="btn sm" type="button" id="clearSet">Clear set</button>
+      </div>
+      <div class="status" id="setStatus"></div>
+    </div>
+  </div>
+
+  <div class="panel full-only" id="expPanel" data-key="exp">
+    <div class="panel-h" role="button" tabindex="0" aria-expanded="false">
+      <span class="chev">▾</span><h2>Export</h2>
+      <span class="sum" id="expFor"></span>
+      <div class="spacer"></div>
+    </div>
+    <div class="panel-b">
+      <div class="met">
+        <label class="f"><b>Region</b> <select id="expClick" aria-label="Click in the exported region"><option value="none">no click</option><option value="count">count-in only</option><option value="through">count-in + click through</option></select></label>
+        <label class="f"><b>As</b> <select id="expFmt" aria-label="Region file format"><option value="wav">WAV</option><option value="mp3">MP3 · 192k</option></select></label>
+        <button class="btn amber" type="button" id="expRegion">Export region</button>
+        <span class="spacer"></span>
+        <button class="btn blue" type="button" id="expAll" title="One WAV of the whole recording with every region embedded as cue markers and a LaserGrid chunk">Export file + regions</button>
+      </div>
+      <div class="status" id="expStatus"></div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div>© 2026 LaserGrid · <span id="footVer"></span> beta · ends <span id="footEnd"></span> · <a href="#" id="openTerms">Terms</a> · <a href="#" id="openPrivacy">Privacy</a></div>
+    <div>Beta for invited testers. Please don't share this link. Your audio never leaves your device.</div>
+  </footer>
+
+  <div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
+    <div class="sheet">
+      <div class="sheet-h"><h2 id="legalTitle">Terms</h2><button class="btn sm" type="button" id="legalBack" hidden>‹ Back</button><button class="btn sm icon" type="button" id="legalClose" aria-label="Close">✕</button></div>
+      <div class="sheet-b" id="legalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" hidden>
+    <div class="sheet" style="max-width:560px">
+      <div class="sheet-h"><h2 id="noticeTitle">Your recordings</h2></div>
+      <div class="sheet-b">
+        <ul>
+          <li><b>Use audio you have the right to use:</b> recordings you made, or show audio licensed for your own program's rehearsals.</li>
+          <li><b>Your file stays on this device.</b> LaserGrid opens it inside your browser and never uploads it.</li>
+          <li><b>Keep exports in your group.</b> Don't post exported clips publicly or share them beyond your students and staff without permission.</li>
+          <li>During the beta, <b>avoid recordings in which students can be identified.</b></li>
+        </ul>
+        <p class="meta">By continuing you agree to the LaserGrid beta terms.</p>
+      </div>
+      <div class="sheet-f">
+        <button class="btn sm" type="button" id="noticeTerms">Read terms</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="noticeCancel">Cancel</button>
+        <button class="btn amber" type="button" id="noticeOk">I understand</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ended" id="ended" hidden>
+    <div class="box">
+      <span class="logo">LaserGrid</span>
+      <p><b>This beta has ended.</b> Thanks for testing LaserGrid!</p>
+      <p>Your saved project files (<span class="t">.lasergrid.json</span>) and exported WAVs open in the new version.</p>
+      <p class="sub">Ask the person who sent you this link for the current one.</p>
+    </div>
+  </div>
+
+  <div class="dock" aria-label="Quick controls">
+    <button class="btn icon full-only" type="button" id="dockStart" title="Beginning">|◀</button>
+    <button class="btn icon" type="button" id="dockRegion" title="Region start">◀|</button>
+    <button class="btn blue" type="button" id="dockPlay">▶ Play</button>
+    <button class="btn amber full-only" type="button" id="dockCount">♩ Count-in</button>
+    <button class="btn red" type="button" id="dockMark">● <span class="full-only">Mark</span><span class="simple-only">Pin</span></button>
+  </div>
+
+  <div class="panel help" id="helpPanel" hidden>
+    <div class="panel-b" style="padding:12px 14px">
+      <p><b>Two views.</b> <b>Simple</b> is pins, play and speed: tap ● Pin while it plays, tap a pin to play from it (it runs to the next pin), drag Speed to slow down. <b>Full</b> adds regions with exact ends, the met and count-in, set lists and export. Switch any time at the top; your pins carry over.</p>
+      <p><b>Marking.</b> Press Play, tap <span class="kbd">M</span> at each spot. <span class="kbd">E</span> turns the last marker into a region ending at the playhead. Or drag sideways on the waveform. Drag a region's edges or a marker flag to adjust. <span class="kbd">Z</span> removes the last one you made.</p>
+      <p><b>Playing.</b> <span class="kbd">Space</span> play/pause · <span class="kbd">C</span> count-in &amp; play selected · <span class="kbd">L</span> cycle Through / Once / Loop / Count + Loop · <span class="kbd">Home</span> or <span class="kbd">0</span> beginning · <span class="kbd">B</span> region start (again: previous region) · <span class="kbd">N</span> next region · <span class="kbd">←</span>/<span class="kbd">→</span> nudge · <span class="kbd">↑</span>/<span class="kbd">↓</span> select · <span class="kbd">Enter</span> play selected · <span class="kbd">Delete</span> remove selected.</p>
+      <p><b>Met.</b> <span class="kbd">T</span> taps a tempo into the selected region (or the project default when nothing is selected). Tempo, count-in and speed are per region; click-through, subdivision, sound and level are project-wide, behind ⚙. Speed is 50–120% with pitch preserved.</p>
+      <p><b>Waveform.</b> Click to seek · ⌘/Ctrl-scroll or pinch to zoom · scroll to pan.</p>
+      <p><b>Sharing.</b> A region file can start with its count-in. “Export file + regions” writes one WAV carrying every region, tempo and set list: drop it back into LaserGrid and everything reappears; Audacity, Reaper and Logic show the regions as markers. A <span class="t">.lasergrid.json</span> project file does the same without the audio.</p>
+      <p><b>iPhone.</b> Audio needs the ring/silent switch on. Add the page to your Home Screen for an app-like window.</p>
+      <p><b>Privacy.</b> Your audio never leaves this device. LaserGrid has no accounts and sends nothing anywhere. Regions are not kept when you close the page, so press Save for a project file or use Export before you leave.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(() => {
+const APP_VERSION = '1.6.2';
+const CONTACT_EMAIL = '[contact email]';            // fill in before launch; used in Terms, Privacy and the notice
+const BETA_END = new Date(2027, 0, 31, 23, 59, 59, 999); // Jan 31, 2027, end of day, viewer's local time
+const TERMS_EFFECTIVE = 'November 3, 2026';
+const $ = id => document.getElementById(id);
+$('ver').textContent = 'v' + APP_VERSION;
+const wave = $('wave'); const g = wave.getContext('2d');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const BLUE = () => css('--blue'), RED = () => css('--red'), AMBER = () => css('--amber');
+
+let ac = null, buf = null, peaks = null, clickGain = null;
+let fileName = 'sample', fileDur = 0;
+let regions = [];            // {id,label,start,end|null,hue,bpm|null,countIn}
+let selId = null, openId = null;
+let view = {start:0,dur:1}, playhead = 0;
+let playing = null, mode = 'through', raf = 0, nextId = 1;   // mode: through | once | loop | countloop
+const MODES = ['through','once','loop','countloop'];
+let pendingProject = null;
+const defaults = {bpm:null, countIn:4, speed:1};   // speed: 0.5–1.2, pitch preserved; regions may override with r.speed
+const met = {through:false, subdiv:1, sound:'wood', level:0.7};
+let click = null;            // active click scheduler
+let flash = {t:0, accent:false, count:null}; // visual pulse state
+
+/* ---------- utils ---------- */
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+function fmt(t,ms=2){ t=Math.max(0,t); const m=Math.floor(t/60), s=t-m*60; return m+':'+s.toFixed(ms).padStart(ms?3+ms:2,'0'); }
+function setStatus(t,err){ const s=$('status'); s.textContent=t; s.classList.toggle('err',!!err); }
+function ensureCtx(){
+  if(!ac){ ac=new (window.AudioContext||window.webkitAudioContext)(); clickGain=ac.createGain(); clickGain.gain.value=met.level; clickGain.connect(ac.destination); }
+  if(ac.state!=='running'){ try{ ac.resume(); }catch(_){} }
+  return ac;
+}
+// iOS: Web Audio obeys the ring/silent switch and may stay suspended until a media element has played.
+// On the first touch, loop a silent <audio> (moves iOS into playback mode) and poke the context with an empty buffer.
+let unlocked=false, silentEl=null;
+function silentWavURL(){ const sr=8000,n=sr/4; const ab=new ArrayBuffer(44+n*2), v=new DataView(ab); const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  s(0,'RIFF'); v.setUint32(4,36+n*2,true); s(8,'WAVE'); s(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); s(36,'data'); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([ab],{type:'audio/wav'})); }
+function unlockAudio(){
+  if(unlocked) return; unlocked=true;
+  try{ silentEl=new Audio(silentWavURL()); silentEl.loop=true; silentEl.setAttribute('playsinline',''); silentEl.volume=0.01; const p=silentEl.play(); if(p&&p.catch) p.catch(()=>{}); }catch(_){}
+  try{ const ctx=ensureCtx(); const b=ctx.createBuffer(1,1,ctx.sampleRate); const s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(_){}
+  setTimeout(()=>{ if(ac && ac.state!=='running') setStatus('Audio is blocked by the browser. On iPhone, check the ring/silent switch and tap Play again.', true); }, 600);
+}
+for(const ev of ['touchend','pointerdown','keydown']) document.addEventListener(ev, unlockAudio, {capture:true, passive:true});
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && ac && ac.state!=='running'){ try{ ac.resume(); }catch(_){} } });
+const sorted = () => regions.slice().sort((a,b)=>a.start-b.start);
+const byId = id => regions.find(r=>r.id===id);
+const metTarget = () => byId(selId) || defaults;
+
+/* ---------- audio load ---------- */
+function buildPeaks(b){
+  const step=256, n=Math.ceil(b.length/step), mn=new Float32Array(n), mx=new Float32Array(n);
+  const chs=[]; for(let c=0;c<b.numberOfChannels;c++) chs.push(b.getChannelData(c));
+  for(let i=0;i<n;i++){ let lo=1,hi=-1; const s0=i*step,s1=Math.min(b.length,s0+step);
+    for(const ch of chs) for(let s=s0;s<s1;s++){const v=ch[s]; if(v<lo)lo=v; if(v>hi)hi=v;} mn[i]=lo; mx[i]=hi; }
+  return {step,min:mn,max:mx};
+}
+function setBuffer(b,name,label){
+  stop(); buf=b; peaks=buildPeaks(b); fileName=name; fileDur=b.duration;
+  playhead=0; view={start:0,dur:b.duration}; regions=[]; selId=null; openId=null;
+  stretchCache.clear(); setlist.steps=[]; if(setRun){ clearTimeout(setRun.timer); setRun=null; }
+  $('fname').textContent = label || name;
+  $('fmeta').textContent = `${b.numberOfChannels===1?'mono':b.numberOfChannels===2?'stereo':b.numberOfChannels+' ch'} · ${(b.sampleRate/1000).toFixed(1)} kHz · ${fmt(b.duration)}`;
+  if(pendingProject){ applyProject(pendingProject); pendingProject=null; }
+  setStatus(''); renderAll();
+}
+async function loadFile(file){
+  if(!/\.(json|lasergrid)$/i.test(file.name) && !noticeAccepted()){ pendingFile=file; openNotice(); return; }
+  if(/\.(json|lasergrid)$/i.test(file.name)){ try{ loadProject(JSON.parse(await file.text())); }catch(e){ setStatus("That project file couldn't be read.",true);} return; }
+  setStatus('Decoding…');
+  try{
+    const ctx=ensureCtx(); const ab=await file.arrayBuffer();
+    let embedded=null; if(/\.wav$/i.test(file.name)){ try{ embedded=parseWavMarkers(ab.slice(0)); }catch(_){} }
+    const b=await ctx.decodeAudioData(ab); setBuffer(b,file.name);
+    if(embedded && embedded.project && !pendingProject){ applyProject(embedded.project); renderAll(); setStatus(`Restored ${regions.length} region${regions.length===1?'':'s'} embedded in the WAV.`); }
+  }
+  catch(e){ setStatus("Couldn't decode that file. WAV, AIFF, MP3, M4A, MP4 and MOV with an audio track work in this browser.",true); }
+}
+
+/* ---------- project file ---------- */
+function projectJSON(){
+  const order=sorted(); const idx=new Map(order.map((r,i)=>[r.id,i]));
+  return {app:'LaserGrid',appVersion:APP_VERSION,version:3,audio:{name:fileName,duration:+fileDur.toFixed(3)},
+    met:{through:met.through,subdiv:met.subdiv,sound:met.sound,level:met.level,defaultBpm:defaults.bpm,defaultCountIn:defaults.countIn,defaultSpeed:defaults.speed},
+    regions:order.map(r=>({label:r.label,start:+r.start.toFixed(4),end:r.end==null?null:+r.end.toFixed(4),bpm:r.bpm,countIn:r.countIn,speed:r.speed||null})),
+    setlist:{gap:setlist.gap,countIn:setlist.countIn,loop:setlist.loop,steps:setlist.steps.filter(s=>idx.has(s.rid)).map(s=>({index:idx.get(s.rid),reps:s.reps||1}))}};
+}
+const okSpeed = v => { const n=+v; return (n>=0.5 && n<=1.2) ? Math.round(n*100)/100 : null; };
+function applyProject(p){
+  cancelSet();
+  regions=(p.regions||[]).map((r,i)=>({id:nextId++,label:r.label||('Mark '+(i+1)),start:clamp(+r.start||0,0,fileDur),end:r.end==null?null:clamp(+r.end,0,fileDur),hue:i%2?'red':'blue',bpm:r.bpm?+r.bpm:null,countIn:[4,3,6,8].includes(+r.countIn)?+r.countIn:4,speed:okSpeed(r.speed)}));
+  if(p.met){ met.through=!!p.met.through; met.subdiv=[1,2,3,4].includes(+p.met.subdiv)?+p.met.subdiv:1; met.sound=['wood','beep','hat','bell'].includes(p.met.sound)?p.met.sound:'wood'; if(typeof p.met.level==='number') met.level=clamp(p.met.level,0,1); defaults.bpm=p.met.defaultBpm||null; defaults.countIn=[4,3,6,8].includes(+p.met.defaultCountIn)?+p.met.defaultCountIn:4; defaults.speed=okSpeed(p.met.defaultSpeed)||1; }
+  const bySorted=sorted();
+  if(p.setlist){ setlist.gap=clamp(+p.setlist.gap||0,0,120); setlist.countIn=p.setlist.countIn!==false; setlist.loop=!!p.setlist.loop; setlist.steps=(p.setlist.steps||[]).filter(s=>bySorted[s.index]).map(s=>({rid:bySorted[s.index].id,reps:clamp(parseInt(s.reps,10)||1,1,50)})); }
+  else setlist.steps=[];
+  selId=null; openId=null; syncMetUI(); renderSet();
+  setStatus(`Loaded ${regions.length} region${regions.length===1?'':'s'} from project.`);
+}
+function loadProject(p){
+  if(!p||p.app!=='LaserGrid'){ setStatus('Not a LaserGrid project file.',true); return; }
+  const sameFile = buf && p.audio && (p.audio.name===fileName || Math.abs((p.audio.duration||0)-fileDur)<0.5);
+  if(sameFile){ applyProject(p); renderAll(); }
+  else { pendingProject=p; setStatus(`Project is for "${p.audio&&p.audio.name}". Drop that audio file next and the regions will attach to it.`); }
+}
+$('save').onclick = () => { if(!buf) return; const base=fileName.replace(/\.[^.]+$/,''); saveBlob(base+'.lasergrid.json', new Blob([JSON.stringify(projectJSON(),null,2)],{type:'application/json'})); };
+$('copy').onclick = async () => {
+  const lines = sorted().map(r=> (r.end==null ? `${fmt(r.start)}  ${r.label}` : `${fmt(r.start)} – ${fmt(r.end)}  ${r.label}`) + (r.bpm?`  (${r.bpm} bpm, ${r.countIn} count)`:''));
+  try{ await navigator.clipboard.writeText(`${fileName}\n`+lines.join('\n')); setStatus('List copied.'); }catch(_){ setStatus('Copy blocked by the browser; select the table text instead.',true); }
+};
+$('clear').onclick = () => { if(!regions.length) return; cancelSet(); regions=[]; setlist.steps=[]; selId=null; openId=null; syncMetUI(); renderSet(); setStatus('Cleared.'); renderAll(); };
+
+/* ---------- sample ---------- */
+function makeSample(){
+  const sr=44100, bpm=132, beat=60/bpm, bars=16, dur=bars*4*beat+1.5;
+  const b=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,Math.ceil(sr*dur),sr).createBuffer(2,Math.ceil(sr*dur),sr);
+  const L=b.getChannelData(0), R=b.getChannelData(1);
+  const prog=[[0,7],[-4,3],[-7,0],[-5,2]]; const f=n=>110*Math.pow(2,n/12);
+  for(let i=0;i<L.length;i++){
+    const t=i/sr, bt=t/beat, bar=Math.floor(bt/4), bi=Math.floor(bt), frac=bt-bi; let v=0;
+    if(bar<bars){
+      v += Math.sin(2*Math.PI*(55+120*Math.exp(-frac*40))*frac*beat*4)*Math.exp(-frac*9)*0.6;
+      if(bi%2===1) v += (Math.random()*2-1)*Math.exp(-frac*14)*0.35;
+      const hf=(frac%0.5)/0.5; v += (Math.random()*2-1)*Math.exp(-hf*60)*0.12;
+      if(bar>=4){ const ch=prog[bar%4]; const bf=f(ch[0])/2; v += Math.sign(Math.sin(2*Math.PI*bf*t))*0.12*Math.exp(-frac*3); }
+      if(bar>=8){ const ch=prog[bar%4]; for(const n of ch) v += Math.sin(2*Math.PI*f(n+12)*t)*0.06*(0.8+0.2*Math.sin(t*6)); }
+    } else { v += Math.sin(2*Math.PI*110*t)*0.25*Math.exp(-(t-bars*4*beat)*3); }
+    L[i]=v*0.8; R[i]=v*0.8*(bar>=8?0.9:1);
+  }
+  return b;
+}
+
+/* ---------- click synthesis ---------- */
+function playClick(at, accent){ synthClick(ensureCtx(), clickGain, at, accent); }
+function synthClick(ctx, out, at, accent){
+  const s=met.sound;
+  const env=(node,peak,dur)=>{ const gn=ctx.createGain(); gn.gain.setValueAtTime(0.0001,at); gn.gain.exponentialRampToValueAtTime(peak,at+0.002); gn.gain.exponentialRampToValueAtTime(0.0001,at+dur); node.connect(gn); gn.connect(out); return gn; };
+  if(s==='wood'||s==='beep'){
+    const o=ctx.createOscillator(); o.type = s==='wood'?'sine':'square';
+    const f = s==='wood'?(accent?1760:1175):(accent?1320:880); o.frequency.setValueAtTime(f,at);
+    if(s==='wood') o.frequency.exponentialRampToValueAtTime(f*0.6,at+0.04);
+    env(o, accent?0.9:0.6, s==='wood'?0.06:0.05); o.start(at); o.stop(at+0.12);
+  } else if(s==='hat'){
+    const n=ctx.createBufferSource(); const len=Math.floor(ctx.sampleRate*0.08); const nb=ctx.createBuffer(1,len,ctx.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; n.buffer=nb;
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=accent?5000:7000; n.connect(hp); env(hp, accent?0.8:0.45, accent?0.08:0.04); n.start(at); n.stop(at+0.1);
+  } else {
+    for(const f of (accent?[587,845]:[540,800])){ const o=ctx.createOscillator(); o.type='square'; o.frequency.value=f; const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f*1.5; bp.Q.value=3; o.connect(bp); env(bp, accent?0.5:0.3, 0.12); o.start(at); o.stop(at+0.2); }
+  }
+}
+$('test').onclick=()=>{ const ctx=ensureCtx(); const r=metTarget(); const bpm=r.bpm||100; const bt=60/bpm; for(let i=0;i<4;i++) playClick(ctx.currentTime+0.05+i*bt, i===0); setStatus(`Click: ${met.sound}, ${bpm} bpm.`); };
+
+/* ---------- time stretch (pitch preserved) ---------- */
+// WSOLA in a worker: overlap-add of input grains, each chosen near its nominal position where it best lines up
+// with the previous grain's natural continuation. Output length = input / speed; pitch unchanged.
+const WSOLA_SRC = `
+function wsola(chs, speed){
+  const N=2048, Ha=N>>1, Hs=Ha*speed, nIn=chs[0].length, nc=chs.length;
+  const nOut=Math.floor(nIn/speed)+N, out=chs.map(()=>new Float32Array(nOut));
+  const win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  let mono=chs[0]; if(nc>1){ mono=new Float32Array(nIn); for(let i=0;i<nIn;i++){ let s=0; for(let c=0;c<nc;c++) s+=chs[c][i]; mono[i]=s/nc; } }
+  const D=400, L=512, ST=4; let prev=-1;
+  for(let k=0, o=0; o+N<=nOut; k++, o+=Ha){
+    const nominal=Math.round(k*Hs); if(nominal+N>nIn) break; let best=nominal;
+    if(prev>=0){ const target=Math.min(prev+Ha, nIn-N); let bestC=-Infinity; const lo=Math.max(0,nominal-D), hi=Math.min(nIn-N,nominal+D);
+      for(let cand=lo; cand<=hi; cand+=2){ let c=0; for(let j=0;j<L;j+=ST) c+=mono[cand+j]*mono[target+j]; if(c>bestC){bestC=c;best=cand;} } }
+    for(let c=0;c<nc;c++){ const s=chs[c], d=out[c]; for(let i=0;i<N;i++) d[o+i]+=s[best+i]*win[i]; }
+    prev=best;
+  }
+  const len=Math.floor(nIn/speed); return out.map(a=>a.slice(0,len));
+}
+self.onmessage=e=>{ const {id,chs,speed}=e.data; const out=wsola(chs,speed); self.postMessage({id,out}, out.map(a=>a.buffer)); };`;
+let stretchWorker=null, stretchJobs={}, stretchSeq=0; const stretchCache=new Map();
+function getStretched(speed){
+  if(!buf) return Promise.reject(new Error('no audio'));
+  if(Math.abs(speed-1)<0.005) return Promise.resolve(buf);
+  const key=speed.toFixed(2); if(stretchCache.has(key)) return stretchCache.get(key);
+  const p=new Promise((resolve,reject)=>{
+    try{
+      if(!stretchWorker){ stretchWorker=new Worker(URL.createObjectURL(new Blob([WSOLA_SRC],{type:'text/javascript'}))); stretchWorker.onmessage=e=>{ const j=stretchJobs[e.data.id]; if(!j) return; delete stretchJobs[e.data.id]; j(e.data.out); }; stretchWorker.onerror=e=>{ for(const k in stretchJobs){ stretchJobs[k](null); delete stretchJobs[k]; } }; }
+      const id=++stretchSeq; const chs=[]; for(let c=0;c<buf.numberOfChannels;c++) chs.push(buf.getChannelData(c).slice(0));
+      setStatus(`Rendering ${Math.round(speed*100)}% speed…`);
+      stretchJobs[id]=out=>{ if(!out){ stretchCache.delete(key); reject(new Error('stretch failed')); return; } const sb=ensureCtx().createBuffer(out.length,out[0].length,buf.sampleRate); out.forEach((a,c)=>sb.copyToChannel(a,c)); setStatus(''); resolve(sb); };
+      stretchWorker.postMessage({id,chs,speed}, chs.map(a=>a.buffer));
+    }catch(e){ reject(e); }
+  });
+  stretchCache.set(key,p); return p;
+}
+function speedOf(r){ return (r && r.speed) ? r.speed : (defaults.speed||1); }
+
+/* ---------- click scheduler ---------- */
+// Runs alongside playback. Positions are in wall-clock seconds relative to region start; negatives are the count-in.
+function startClick(r, countInDur, sp=1){
+  stopClick();
+  const ctx=ac, bpm=r.bpm, beat=60/bpm/sp, sub=beat/met.subdiv, perBar=r.countIn*met.subdiv;
+  click={r, beat, sub, perBar, k:0, pos:-countInDur, nextTime:playing.startedAt-countInDur, timer:0, countIn:r.countIn, len: r.end!=null ? (r.end-r.start)/sp : Infinity};
+  const pump=()=>{
+    if(!click||!playing) return;
+    while(click.nextTime < ctx.currentTime+0.25){
+      const accent = (click.k % click.perBar)===0;
+      playClick(click.nextTime, accent);
+      // schedule the visual pulse on the main thread near the audible click
+      const delay=Math.max(0,(click.nextTime-ctx.currentTime)*1000); const pos=click.pos, inCount = pos<0;
+      const countNum = inCount ? click.countIn - Math.floor((-pos)/click.beat - 1e-6) : null; // 1,2,3,4 ascending
+      const gen=click; // the deferred flash must not touch `click`, which may be null by the time it fires
+      setTimeout(()=>{ if(click!==gen) return; flash={t:performance.now(),accent,count: inCount ? countNum : null}; }, delay);
+      click.k++; click.pos+=click.sub; click.nextTime+=click.sub;
+      if(click.pos>=-1e-6 && !met.through){ // count-in finished, no click-through
+        setTimeout(()=>{ flash.count=null; }, Math.max(0,(click.nextTime-ctx.currentTime)*1000));
+        click.timer=0; click=null; return;
+      }
+      if(click.pos>=-1e-6 && click.pos >= click.len-1e-6){
+        if(mode==='loop' && playing.lr){ click.pos -= click.len; click.k=0; } // seamless loop: restart on beat 1
+        else { click=null; return; } // once / count+loop: the next pass brings its own count-in
+      }
+    }
+    click.timer=setTimeout(pump,60);
+  };
+  pump();
+}
+function stopClick(){ if(click){ clearTimeout(click.timer); click=null; } flash.count=null; }
+
+/* ---------- drawing ---------- */
+function sizeCanvas(cv){ const dpr=window.devicePixelRatio||1, r=cv.getBoundingClientRect(); if(cv.width!==Math.round(r.width*dpr)||cv.height!==Math.round(r.height*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);} return {w:r.width,h:r.height,dpr}; }
+const xOf = t => (t-view.start)/view.dur, tOf = x => view.start + x*view.dur;
+function niceStep(){ const target=view.dur/8; const steps=[0.05,0.1,0.25,0.5,1,2,5,10,15,30,60,120,300]; for(const s of steps) if(s>=target) return s; return 600; }
+function pulse(){ const age=performance.now()-flash.t; if(age>220) return 0; const p=1-age/220; return flash.accent? p : p*0.55; }
+
+function drawGrid(w,h){
+  const horizon=h*0.5, pl=pulse();
+  g.strokeStyle=`rgba(45,226,255,${0.06+pl*0.08})`; g.lineWidth=1;
+  for(let y=8;y<horizon;y+=12){ g.beginPath(); g.moveTo(0,y+.5); g.lineTo(w,y+.5); g.stroke(); }
+  for(let i=1;i<=12;i++){ const p=Math.pow(i/12,2.2); const y=horizon+p*(h-horizon); g.strokeStyle=`rgba(45,226,255,${0.08+0.22*p+pl*0.3})`; g.beginPath(); g.moveTo(0,y+.5); g.lineTo(w,y+.5); g.stroke(); }
+  const step=niceStep(); const vp=w/2;
+  g.strokeStyle=`rgba(45,226,255,${0.18+pl*0.3})`;
+  for(let t=Math.floor(view.start/step)*step; t<=view.start+view.dur; t+=step){ const x=xOf(t)*w; g.beginPath(); g.moveTo(vp+(x-vp)*0.15,horizon); g.lineTo(vp+(x-vp)*1.6,h); g.stroke(); }
+  for(let t=Math.floor(view.start/step)*step; t<=view.start+view.dur; t+=step){
+    const x=Math.round(xOf(t)*w)+.5; const major=Math.round(t/step)%4===0;
+    g.strokeStyle= major?`rgba(255,42,109,${0.45+pl*0.4})`:`rgba(255,42,109,${0.18+pl*0.2})`; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke();
+    if(major){ g.fillStyle='rgba(255,42,109,.9)'; g.font='10px '+css('--mono'); g.textAlign='left'; g.fillText(fmt(t,step<1?2:0), x+4, 12); }
+  }
+  const gr=g.createLinearGradient(0,horizon-30,0,horizon+30); gr.addColorStop(0,'rgba(255,42,109,0)'); gr.addColorStop(.5,`rgba(255,42,109,${0.18+pl*0.35})`); gr.addColorStop(1,'rgba(45,226,255,0)');
+  g.fillStyle=gr; g.fillRect(0,horizon-30,w,60);
+}
+function drawBeats(w,h){
+  const r=byId(selId); if(!r||!r.bpm||r.end==null) return;
+  const beat=60/r.bpm; const pxPerBeat=beat/view.dur*w; if(pxPerBeat<4) return;
+  const n=Math.floor((r.end-r.start)/beat+1e-6);
+  for(let i=0;i<=n;i++){ const t=r.start+i*beat; if(t<view.start||t>view.start+view.dur) continue; const x=Math.round(xOf(t)*w)+.5; const bar=i%r.countIn===0;
+    g.strokeStyle= bar?'rgba(255,209,102,.7)':'rgba(255,209,102,.3)'; g.lineWidth=bar?1.5:1; g.beginPath(); g.moveTo(x,h-(bar?40:22)); g.lineTo(x,h); g.stroke(); }
+}
+function drawWaveform(w,h){
+  const mid=h*0.5, amp=h*0.36, sr=buf.sampleRate, spp=view.dur*sr/w;
+  g.fillStyle='rgba(232,233,255,.85)';
+  if(spp>=peaks.step){
+    const ppp=spp/peaks.step;
+    for(let x=0;x<w;x++){ const p0=Math.floor(view.start*sr/peaks.step+x*ppp), p1=Math.max(p0+1,Math.floor(p0+ppp)); let lo=1,hi=-1;
+      for(let p=Math.max(0,p0);p<p1&&p<peaks.min.length;p++){ if(peaks.min[p]<lo)lo=peaks.min[p]; if(peaks.max[p]>hi)hi=peaks.max[p]; }
+      if(hi<lo) continue; g.fillRect(x,mid-hi*amp,1,Math.max(1,(hi-lo)*amp)); }
+  } else {
+    const chs=[]; for(let c=0;c<buf.numberOfChannels;c++) chs.push(buf.getChannelData(c));
+    for(let x=0;x<w;x++){ const s0=Math.floor(view.start*sr+x*spp), s1=Math.max(s0+1,Math.floor(s0+spp)); let lo=1,hi=-1;
+      for(const ch of chs) for(let s=Math.max(0,s0);s<s1&&s<ch.length;s++){const v=ch[s]; if(v<lo)lo=v; if(v>hi)hi=v;}
+      if(hi<lo) continue; g.fillRect(x,mid-hi*amp,1,Math.max(1,(hi-lo)*amp)); }
+  }
+}
+function fitText(txt,maxW){ if(maxW<14) return ''; if(g.measureText(txt).width<=maxW) return txt; let lo=0,hi=txt.length; while(lo<hi){ const m=(lo+hi+1)>>1; if(g.measureText(txt.slice(0,m)+'…').width<=maxW) lo=m; else hi=m-1; } return lo?txt.slice(0,lo)+'…':''; }
+function drawRegions(w,h){
+  g.font='600 11px '+css('--display'); g.textBaseline='top'; g.textAlign='left';
+  const list=sorted();
+  for(const r of sorted()){
+    const col = r.hue==='red'?RED():BLUE(); const sel=r.id===selId; const xs=xOf(r.start)*w;
+    if(r.end==null){
+      if(xs<-20||xs>w+20) continue;
+      g.strokeStyle=col; g.lineWidth=sel?2.5:1.5; g.shadowColor=col; g.shadowBlur=sel?12:6;
+      g.beginPath(); g.moveTo(Math.round(xs)+.5,0); g.lineTo(Math.round(xs)+.5,h); g.stroke(); g.shadowBlur=0;
+      g.fillStyle=col; g.beginPath(); g.moveTo(xs,18); g.lineTo(xs+10,24); g.lineTo(xs,30); g.closePath(); g.fill();
+      { const i=list.indexOf(r); const nx = i+1<list.length ? xOf(list[i+1].start)*w : w; g.fillStyle=sel?AMBER():col; g.fillText(fitText(r.label, Math.max(0,Math.min(w,nx)-xs-18)), xs+13, 19); }
+      if(r.id===openId){ g.fillStyle='rgba(255,209,102,.9)'; g.font='10px '+css('--mono'); g.fillText('open — press E to end', xs+13, 33); g.font='600 11px '+css('--display'); }
+    } else {
+      const xe=xOf(r.end)*w; if(xe<0||xs>w) continue; const a=sel?.3:.17;
+      g.fillStyle = r.hue==='red'?`rgba(255,42,109,${a})`:`rgba(45,226,255,${a})`; g.fillRect(xs,0,xe-xs,h);
+      g.strokeStyle=col; g.lineWidth=sel?2.5:1.5; g.shadowColor=col; g.shadowBlur=sel?12:6;
+      g.beginPath(); g.moveTo(Math.round(xs)+.5,0); g.lineTo(Math.round(xs)+.5,h); g.moveTo(Math.round(xe)-.5,0); g.lineTo(Math.round(xe)-.5,h); g.stroke(); g.shadowBlur=0;
+      const avail=Math.min(xe,w)-Math.max(xs,0)-10;
+      g.fillStyle=sel?AMBER():col; g.fillText(fitText(r.label,avail), Math.max(xs,0)+6, 20);
+      g.fillStyle='rgba(232,233,255,.6)'; g.font='10px '+css('--mono'); g.fillText(fitText(fmt(r.end-r.start)+(r.bpm?`  ·  ${r.bpm} bpm`:''),avail), Math.max(xs,0)+6, 34); g.font='600 11px '+css('--display');
+    }
+  }
+}
+function draw(){
+  if(!buf) return;
+  const {w,h,dpr}=sizeCanvas(wave); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  drawGrid(w,h); drawRegions(w,h); drawBeats(w,h); drawWaveform(w,h);
+  const xp=xOf(playhead)*w;
+  if(xp>=0&&xp<=w){ g.fillStyle='#fff'; g.shadowColor=AMBER(); g.shadowBlur=10; g.fillRect(xp-1,0,2,h); g.shadowBlur=0; g.fillStyle=AMBER(); g.beginPath(); g.moveTo(xp-6,0); g.lineTo(xp+6,0); g.lineTo(xp,8); g.closePath(); g.fill(); }
+  if(flash.count!=null){ g.fillStyle='rgba(255,209,102,.95)'; g.shadowColor=AMBER(); g.shadowBlur=24; g.font='700 72px '+css('--display'); g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(flash.count), w/2, h/2); g.shadowBlur=0; g.textAlign='left'; g.textBaseline='top'; }
+  $('clock').textContent=fmt(playhead);
+}
+
+/* ---------- list ---------- */
+function renderList(){
+  const rows=$('rows'); rows.innerHTML='';
+  const list=sorted(); $('empty').hidden=list.length>0; $('count').textContent=!list.length?'':isSimple()?`${list.length} pin${list.length===1?'':'s'}`:`${list.length} · ${list.filter(r=>r.end!=null).length} regions, ${list.filter(r=>r.end==null).length} markers`;
+  for(const r of list){
+    const tr=document.createElement('tr'); tr.dataset.id=r.id; if(r.id===selId) tr.classList.add('sel');
+    const col=r.hue==='red'?'var(--red)':'var(--blue)';
+    tr.innerHTML=`<td><span class="sw" style="background:${col};box-shadow:0 0 8px ${col}"></span></td>
+      <td><input class="lab" id="lab-${r.id}" value="" aria-label="Label"><div class="t show-sm">${r.bpm?r.bpm+' · '+r.countIn:''}${r.speed?` · ${Math.round(r.speed*100)}%`:''}</div></td>
+      <td class="t b">${fmt(r.start)}</td>
+      <td class="t hide-sm">${r.end==null?'—':fmt(r.end)}</td>
+      <td class="t hide-sm">${r.end==null?'marker':fmt(r.end-r.start)}</td>
+      <td class="t hide-sm ${r.bpm?'a':''}">${r.bpm?r.bpm+' · '+r.countIn:'—'}${r.speed?` <span class="t">· ${Math.round(r.speed*100)}%</span>`:''}</td>
+      <td><div class="acts">
+        <button class="btn sm icon" data-a="play" data-rid="${r.id}" title="Play from here / pause">▶</button>
+        <button class="btn sm icon" data-a="cin" title="Count in, then play" ${r.bpm?'':'disabled'}>♩</button>
+        ${r.end==null?'':'<button class="btn sm icon" data-a="add" title="Add to set list">＋</button>'}
+        ${r.end==null?'<button class="btn sm icon" data-a="end" title="End region at playhead">⇥</button>':'<button class="btn sm icon" data-a="loop" title="Loop this region">↻</button>'}
+        <button class="btn sm icon" data-a="del" title="Remove">✕</button></div></td>`;
+    tr.querySelector('input').value=r.label; rows.appendChild(tr);
+  }
+}
+$('rows').addEventListener('click', e => {
+  const tr=e.target.closest('tr'); if(!tr) return; const id=+tr.dataset.id, r=byId(id); if(!r) return;
+  const a=e.target.closest('button')?.dataset.a;
+  if(a==='del'){ rememberDeleted(r); regions=regions.filter(x=>x.id!==id); setlist.steps=setlist.steps.filter(st=>st.rid!==id); if(setRun) cancelSet(); renderSet(); if(selId===id) selId=null; if(openId===id) openId=null; syncMetUI(); renderAll(); return; }
+  if(a==='add'){ addToSet(id); return; }
+  select(id);
+  if(a==='play'){ if(playing && activeRegionId()===id){ pause(); } else { cancelSet(); seek(r.start); if(!playing) startPlayback(); } }
+  else if(a==='cin'){ countInPlay(); }
+  else if(a==='loop'){ setMode('loop'); seek(r.start); if(!playing) startPlayback(); else restartPlayback(); }
+  else if(a==='end'){ endRegion(id); }
+  else if(!e.target.closest('input')) { seek(r.start); if(isSimple() && !playing) startPlayback(); }
+});
+$('rows').addEventListener('input', e => { if(!e.target.classList.contains('lab')) return; const r=byId(+e.target.closest('tr').dataset.id); if(r){ r.label=e.target.value; draw(); clearTimeout(window.__lblT); window.__lblT=setTimeout(renderSet,400); } });
+$('rows').addEventListener('keydown', e => { if(e.target.classList.contains('lab') && (e.key==='Enter'||e.key==='Escape')){ e.target.blur(); } });
+// which region (if any) the playhead is inside right now; markers count for 1.5 s after their position
+function activeRegionId(){
+  if(!playing) return null;
+  for(const r of sorted().reverse()){ if(r.end!=null ? (playhead>=r.start && playhead<r.end) : (playhead>=r.start && playhead<r.start+1.5)) return r.id; }
+  return null;
+}
+let lastActive=null;
+function syncRowPlayIcons(){
+  const act=activeRegionId(); const txt = playing?'❚❚ Pause':'▶ Play';
+  if(act===lastActive && $('play').textContent===txt && $('dockPlay').textContent===txt) return;
+  lastActive=act; $('play').textContent=txt; $('dockPlay').textContent=txt;
+  for(const b of $('rows').querySelectorAll('button[data-a="play"]')){ const on = +b.dataset.rid===act; b.textContent = on?'❚❚':'▶'; b.classList.toggle('on',on); }
+}
+function select(id){ if(id!=null && selId!==id) autoOpen('met'); selId=id; for(const tr of $('rows').children) tr.classList.toggle('sel', +tr.dataset.id===id); syncMetUI(); draw(); }
+function renderAll(){ renderList(); syncMetUI(); renderSet(); draw(); }
+
+/* ---------- met UI ---------- */
+function syncMetUI(){
+  const r=metTarget(); const isR = r!==defaults;
+  $('metFor').textContent = isR ? `▶ ${r.label}` : 'Defaults for new regions';
+  $('metFor').classList.toggle('none', !isR); $('metPanel').classList.toggle('live', isR);
+  $('bpm').value = r.bpm ? String(r.bpm) : ''; $('cin').value=String(r.countIn);
+  $('through').checked=met.through; $('subdiv').value=String(met.subdiv); $('sound').value=met.sound;
+  const vol=$('clickvol'); vol.value=String(Math.round(met.level*100)); vol.style.setProperty('--pct', Math.round(met.level*100)+'%');
+  const sp=speedOf(isR?r:null), pct=Math.round(sp*100); const sl=$('speed'); sl.value=String(pct); sl.style.setProperty('--pct', ((pct-50)/70*100)+'%');
+  $('speedV').textContent = pct+'%' + (isR && !r.speed ? ' ·' : ''); $('speedV').title = isR && !r.speed ? 'Using the project default' : '';
+  $('speedReset').hidden = !(isR && r.speed);
+  if(typeof syncSimpleSpeed==='function') syncSimpleSpeed();
+  $('metSum').textContent = `${r.bpm?r.bpm+' bpm':'no tempo'} · ${r.countIn} in · ${pct}%${met.through?' · click through':''}`;
+  $('countin').disabled = !(isR && r.bpm);
+  syncExportUI();
+}
+function setBpm(v){ const r=metTarget(); const n=parseFloat(v); r.bpm = (n>=20&&n<=400) ? Math.round(n*10)/10 : null; renderList(); syncMetUI(); draw(); }
+$('bpm').addEventListener('change', e=>setBpm(e.target.value));
+$('bpm').addEventListener('keydown', e=>{ if(e.key==='Enter'){ setBpm(e.target.value); e.target.blur(); } });
+$('cin').onchange=e=>{ metTarget().countIn=+e.target.value; renderList(); draw(); };
+$('through').onchange=e=>{ met.through=e.target.checked; };
+$('subdiv').onchange=e=>{ met.subdiv=+e.target.value; };
+$('sound').onchange=e=>{ met.sound=e.target.value; };
+$('clickvol').oninput=e=>{ met.level=+e.target.value/100; e.target.style.setProperty('--pct', e.target.value+'%'); if(clickGain) clickGain.gain.value=met.level; };
+let speedTimer=0;
+$('speed').oninput=e=>{
+  const sp=clamp(+e.target.value,50,120)/100; const r=metTarget();
+  if(r===defaults) defaults.speed=sp; else r.speed = Math.abs(sp-defaults.speed)<0.005 ? null : sp;
+  syncMetUI(); renderList(); renderSet();
+  clearTimeout(speedTimer); speedTimer=setTimeout(()=>{ if(playing && !setRun){ if(playing.bounded && playing.bounded.bpm && mode==='countloop') countInPlay(); else restartPlayback(); } }, 250);
+};
+$('speedReset').onclick=()=>{ const r=metTarget(); if(r!==defaults){ r.speed=null; syncMetUI(); renderList(); renderSet(); if(playing && !setRun) restartPlayback(); } };
+$('applyAll').onclick=()=>{ const r=metTarget(); if(!r.bpm){ setStatus('Set a tempo first.'); return; } for(const x of regions){ x.bpm=r.bpm; x.countIn=r.countIn; } defaults.bpm=r.bpm; defaults.countIn=r.countIn; renderAll(); setStatus(`${r.bpm} bpm, ${r.countIn}-count applied to all regions and new ones.`); };
+
+// tap tempo
+let taps=[];
+function tap(){
+  const now=performance.now(); if(taps.length && now-taps[taps.length-1]>2000) taps=[];
+  taps.push(now); if(taps.length>9) taps.shift();
+  flash={t:now,accent:taps.length===1,count:null}; draw();
+  if(taps.length<2){ setStatus('Keep tapping…'); return; }
+  const iv=[]; for(let i=1;i<taps.length;i++) iv.push(taps[i]-taps[i-1]);
+  const bpm=60000/(iv.reduce((a,b)=>a+b,0)/iv.length);
+  const r=metTarget(); r.bpm=Math.round(bpm*10)/10; $('bpm').value=String(r.bpm); renderList(); syncMetUI();
+  setStatus(`Tap: ${r.bpm} bpm over ${taps.length} taps${r===defaults?' (default for new regions)':''}.`);
+}
+$('tap').onclick=tap;
+
+/* ---------- markers ---------- */
+function addMarker(t){
+  if(!buf) return;
+  const r={id:nextId++,label:(isSimple()?'Pin ':'Mark ')+(regions.length+1),start:clamp(t,0,fileDur),end:null,hue:regions.length%2?'red':'blue',bpm:defaults.bpm,countIn:defaults.countIn,speed:null};
+  regions.push(r); openId=r.id; selId=r.id; lastAdded=r; renderAll();
+  setStatus(isSimple() ? `Pin at ${fmt(r.start)}. Type a name, or keep pinning.` : `Marker at ${fmt(r.start)}. Press E to end it as a region, or M again for the next spot.`);
+  setTimeout(()=>{ const i=$('lab-'+r.id); if(i && !playing){ i.focus(); i.select(); } }, 0);
+}
+function endRegion(id){
+  const r=byId(id ?? openId ?? selId); if(!r) return;
+  if(r.end!=null){ r.end=Math.max(r.start+0.05, playhead); }
+  else if(playhead>r.start+0.05){ r.end=playhead; }
+  else { setStatus('Move the playhead past the marker, then press E.'); return; }
+  if(openId===r.id) openId=null; selId=r.id; renderAll(); setStatus(`${r.label}: ${fmt(r.start)} – ${fmt(r.end)}`);
+}
+$('mark').onclick=()=>addMarker(playhead);
+$('endr').onclick=()=>endRegion();
+
+/* ---------- pointer on waveform ---------- */
+let drag=null; const pointers=new Map(); let pinch=null;
+function hitTest(x,w){
+  const tol=8;
+  for(const r of sorted().reverse()){
+    const xs=xOf(r.start)*w;
+    if(r.end==null){ if(Math.abs(x-xs)<=tol || (x>=xs&&x<=xs+12)) return {r,edge:'start'}; continue; }
+    const xe=xOf(r.end)*w; if(Math.abs(x-xs)<=tol) return {r,edge:'start'}; if(Math.abs(x-xe)<=tol) return {r,edge:'end'};
+  }
+  for(const r of sorted().reverse()){ if(r.end!=null){ const xs=xOf(r.start)*w, xe=xOf(r.end)*w; if(x>xs&&x<xe) return {r,edge:'body'}; } }
+  return null;
+}
+wave.addEventListener('pointerdown', e => {
+  if(!buf) return; wave.setPointerCapture(e.pointerId); pointers.set(e.pointerId,e.clientX);
+  if(pointers.size===2){ const xs=[...pointers.values()]; pinch={dist:Math.abs(xs[0]-xs[1]),dur:view.dur,start:view.start}; drag=null; return; }
+  const rc=wave.getBoundingClientRect(); const x=e.clientX-rc.left, w=rc.width; const t=tOf(x/w); const hit=hitTest(x,w);
+  if(hit && hit.edge!=='body'){ drag={kind:'edge',r:hit.r,edge:hit.edge}; select(hit.r.id); }
+  else drag={kind:'maybe',x0:x,y0:e.clientY,t0:t,hit,touch:e.pointerType==='touch'};
+});
+wave.addEventListener('pointermove', e => {
+  if(!buf) return; if(pointers.has(e.pointerId)) pointers.set(e.pointerId,e.clientX);
+  if(pinch&&pointers.size===2){ const xs=[...pointers.values()]; const d=Math.abs(xs[0]-xs[1])||1; const rc=wave.getBoundingClientRect(); const a=((xs[0]+xs[1])/2-rc.left)/rc.width; const t=pinch.start+a*pinch.dur; view.dur=pinch.dur*pinch.dist/d; clampView(); view.start=t-a*view.dur; clampView(); draw(); return; }
+  if(!drag) return;
+  const rc=wave.getBoundingClientRect(); const x=e.clientX-rc.left; const t=clamp(tOf(x/rc.width),0,fileDur);
+  if(drag.kind==='maybe'){
+    const dx=Math.abs(x-drag.x0), dy=Math.abs(e.clientY-drag.y0), thresh=drag.touch?14:6;
+    if(dy>dx && dy>8){ drag=null; return; }                 // mostly vertical: the page is scrolling, not us
+    if(dx>thresh && dx>dy*1.5 && isSimple()){ drag=null; return; }
+    if(dx>thresh && dx>dy*1.5){ const r={id:nextId++,label:'Region '+(regions.length+1),start:drag.t0,end:drag.t0+0.01,hue:regions.length%2?'red':'blue',bpm:defaults.bpm,countIn:defaults.countIn,speed:null}; regions.push(r); drag={kind:'new',r,t0:drag.t0}; selId=r.id; } else return; }
+  if(drag.kind==='edge'){ const r=drag.r; if(r.end==null) r.start=t; else if(drag.edge==='start') r.start=Math.min(t,r.end-0.05); else r.end=Math.max(t,r.start+0.05); }
+  else if(drag.kind==='new'){ const r=drag.r; r.start=Math.min(drag.t0,t); r.end=Math.max(drag.t0,t,r.start+0.05); }
+  draw();
+});
+function endPointer(e){
+  pointers.delete(e.pointerId); if(pinch){ if(pointers.size<2) pinch=null; drag=null; return; }
+  if(!drag||!buf) return;
+  if(drag.kind==='maybe'){ if(drag.hit && drag.hit.edge==='body') select(drag.hit.r.id); else select(null); seek(drag.t0); }
+  else { const wasNew = drag.kind==='new' ? drag.r : null; if(playing&&mode!=='through') restartPlayback(); renderAll(); if(wasNew) offerUndo(wasNew); }
+  drag=null;
+}
+// transient "remove" chip over a region that was just drawn, plus Z to undo the last one
+let lastAdded=null, undoTimer=0;
+function offerUndo(r){
+  lastAdded=r; const chip=$('undoChip'); const rc=wave.getBoundingClientRect();
+  const xe=clamp(xOf(r.end)*rc.width, 70, rc.width-70); chip.style.left=xe+'px';
+  chip.hidden=false; chip.classList.remove('fade'); clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{ chip.classList.add('fade'); setTimeout(()=>{ chip.hidden=true; },450); }, 5000);
+}
+function undoLast(){
+  if(!lastAdded || !byId(lastAdded.id)){ setStatus('Nothing to undo.'); return; }
+  const r=lastAdded; regions=regions.filter(x=>x.id!==r.id); setlist.steps=setlist.steps.filter(st=>st.rid!==r.id); renderSet(); if(selId===r.id) selId=null; if(openId===r.id) openId=null; lastAdded=null;
+  $('undoChip').hidden=true; clearTimeout(undoTimer); renderAll(); setStatus(`Removed “${r.label}”.`);
+}
+$('undoChip').onclick=undoLast;
+let lastDeleted=null;
+function rememberDeleted(r){ if(!r) return; lastDeleted=r; $('undoDel').hidden=false; $('undoDel').textContent=`Undo delete “${r.label.slice(0,18)}”`; }
+$('undoDel').onclick=()=>{ if(!lastDeleted) return; regions.push(lastDeleted); const r=lastDeleted; lastDeleted=null; $('undoDel').hidden=true; renderAll(); select(r.id); setStatus(`Restored “${r.label}”.`); };
+wave.addEventListener('pointerup',endPointer); wave.addEventListener('pointercancel',endPointer);
+wave.addEventListener('wheel', e => {
+  if(!buf) return; e.preventDefault(); const rc=wave.getBoundingClientRect(); const t=tOf((e.clientX-rc.left)/rc.width);
+  if(e.ctrlKey||e.metaKey) zoomAt(Math.exp(e.deltaY*0.01),t);
+  else { const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY; view.start+=d/rc.width*view.dur; clampView(); draw(); }
+},{passive:false});
+function clampView(){ view.dur=clamp(view.dur,0.05,fileDur); view.start=clamp(view.start,0,fileDur-view.dur); }
+function zoomAt(f,t){ const a=(t-view.start)/view.dur; view.dur*=f; clampView(); view.start=t-a*view.dur; clampView(); draw(); }
+$('zin').onclick=()=>zoomAt(0.5,playhead); $('zout').onclick=()=>zoomAt(2,playhead); $('zfit').onclick=()=>{view={start:0,dur:fileDur};draw();};
+
+/* ---------- playback ---------- */
+// iOS: resume() is async; run fn once the clock is actually running (or after a short grace period).
+function whenRunning(fn){
+  const ctx=ensureCtx(); if(ctx.state==='running'){ fn(); return; }
+  $('play').textContent='…'; let done=false; const go=()=>{ if(done) return; done=true; fn(); };
+  try{ ctx.resume().then(go,go); }catch(_){ go(); } setTimeout(go,400);
+}
+function setMode(m){ mode=m; for(const b of $('modes').children) b.classList.toggle('on', b.dataset.m===m); $('sLoop').classList.toggle('on', m==='loop'); if(playing){ if(m==='countloop') countInPlay(); else restartPlayback(); } }
+$('modes').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setMode(b.dataset.m); });
+const isSimple = () => document.body.classList.contains('simple');
+// Simple view: a pin (marker) behaves as a region that runs to the next pin. The proxy inherits live from the marker.
+const pinProxies = new Map();
+function pinEnd(r){ const nx = sorted().find(x => x.start > r.start + 0.05); return nx ? nx.start : fileDur; }
+function regionSel(){
+  const r=byId(selId); if(!r) return null; if(r.end!=null) return r; if(!isSimple()) return null;
+  let p=pinProxies.get(r.id); if(!p || Object.getPrototypeOf(p)!==r){ p=Object.create(r); pinProxies.set(r.id,p); } p.end=pinEnd(r); return p;
+}
+function loopRange(){ return mode==='loop' ? regionSel() : null; }
+function seek(t){ cancelSet(); playhead=clamp(t,0,fileDur); if(playing) restartPlayback(); draw(); followView(); }
+function followView(){ if(playhead<view.start||playhead>view.start+view.dur){ view.start=playhead-view.dur*0.1; clampView(); draw(); } }
+let startToken=0; // invalidates a pending (stretch-rendering) start when the user does something else
+// Times in regions and the playhead stay in ORIGINAL seconds; the source plays a stretched buffer, so
+// buffer positions are orig/sp and elapsed wall time advances the playhead by sp.
+function startPlayback(opts={}){
+  const ctx=ensureCtx(); if(!buf) return;
+  if(ctx.state!=='running' && !opts._retried){ whenRunning(()=>startPlayback({...opts,_retried:true})); return; }
+  const lr = opts.noLoop ? null : loopRange(); const lead=opts.lead||0;
+  let from=opts.from!=null?opts.from:playhead; if(lr && (from<lr.start||from>=lr.end-0.005)) from=lr.start; if(from>=fileDur-0.01) from=0;
+  const r=regionSel();
+  // region modes start inside the selected region
+  if(!opts.bounded && (mode==='once'||mode==='countloop') && r && (from<r.start-1e-6 || from>=r.end-0.005)) from=r.start;
+  const bounded = opts.bounded || (((mode==='once'||mode==='countloop') && r && from>=r.start-1e-6 && from<r.end) ? r : null);
+  // speed follows the selected region wherever the playhead is; the project default otherwise
+  const sp = opts.speed || speedOf(bounded || r);
+  if(!opts._sbuf){ const tok=++startToken; $('play').textContent='…'; getStretched(sp).then(sb=>{ if(tok!==startToken) return; startPlayback({...opts,from,_retried:true,_sbuf:sb,speed:sp}); }, e=>{ setStatus('Speed change failed; playing at 100%.',true); if(tok===startToken) startPlayback({...opts,from,_retried:true,_sbuf:buf,speed:1}); }); return; }
+  const sb=opts._sbuf;
+  const src=ctx.createBufferSource(); src.buffer=sb; src.connect(ctx.destination);
+  if(lr){ src.loop=true; src.loopStart=lr.start/sp; src.loopEnd=lr.end/sp; }
+  const T0=ctx.currentTime+0.06+lead;
+  if(bounded) src.start(T0,from/sp,(bounded.end-from)/sp); else src.start(T0,from/sp);
+  playing={src,startedAt:T0,offset:from,lr,bounded,speed:sp,repeat:!!opts.repeat,onDone:opts.onDone||null};
+  src.onended=()=>{
+    if(!(playing&&playing.src===src)) return;
+    const again = playing.repeat && mode==='countloop' && regionSel()===bounded && bounded; const cb=playing.onDone;
+    playing=null; stopClick(); playhead = bounded ? bounded.start : 0; $('play').textContent='▶ Play'; draw(); syncRowPlayIcons();
+    if(cb) cb(); else if(again) countInPlay();
+  };
+  $('play').textContent='❚❚ Pause'; cancelAnimationFrame(raf); tick();
+}
+function tick(){
+  if(!playing) return; let p=playing.offset+(ac.currentTime-playing.startedAt)*playing.speed;
+  if(p<playing.offset) p=playing.offset; // still in count-in
+  const lr=playing.lr; if(lr && p>=lr.end){ const L=lr.end-lr.start; p=lr.start+((p-lr.start)%L); }
+  playhead=Math.min(p,fileDur); draw(); syncRowPlayIcons();
+  if(playhead>view.start+view.dur*0.98 && view.dur<fileDur){ view.start=playhead-view.dur*0.05; clampView(); }
+  raf=requestAnimationFrame(tick);
+}
+function pause(){ ++startToken; stopClick(); if(!playing){ $('play').textContent='▶ Play'; return; } const s=playing.src; playing=null; try{s.stop();}catch(_){} cancelAnimationFrame(raf); $('play').textContent='▶ Play'; draw(); syncRowPlayIcons(); }
+function stop(){ pause(); playhead=0; if(buf) draw(); }
+function restartPlayback(){ pause(); startPlayback(); }
+// count-in then play region r; opts: {bounded, noLoop, repeat, onDone}
+function playWithCount(r, opts={}){
+  pause(); const sp=speedOf(r), beat=60/r.bpm/sp, lead=r.countIn*beat; const tok=startToken;
+  getStretched(sp).then(sb=>{ if(tok!==startToken) return; whenRunning(()=>{ if(tok!==startToken) return;
+    startPlayback({from:r.start, lead, _retried:true, _sbuf:sb, speed:sp, ...opts}); startClick(r, lead, sp); }); },
+    ()=>{ setStatus('Speed change failed; playing at 100%.',true); if(tok===startToken) whenRunning(()=>{ startPlayback({from:r.start, lead:r.countIn*60/r.bpm, _retried:true, _sbuf:buf, speed:1, ...opts}); startClick(r, r.countIn*60/r.bpm, 1); }); });
+}
+function countInPlay(){
+  const r=byId(selId); cancelSet();
+  if(!r){ setStatus('Select a region first.'); return; }
+  if(!r.bpm){ setStatus('Set a tempo for this region: tap T along with the beat or type a BPM.'); $('bpm').focus(); return; }
+  playWithCount(r, {repeat: mode==='countloop' && r.end!=null});
+  const how = {through:'then on through', once:'once', loop:'looping', countloop:'count-in every pass'}[mode]; const sp=speedOf(r);
+  setStatus(`${r.countIn} in at ${r.bpm} bpm${sp!==1?` × ${Math.round(sp*100)}%`:''} → ${r.label} · ${how}${met.through?' · clicking through':''}`);
+}
+function playOrPause(){ if(playing){ pause(); return; } cancelSet(); if(mode==='countloop' && regionSel() && regionSel().bpm) countInPlay(); else startPlayback(); }
+
+/* ---------- set list ---------- */
+const setlist={steps:[],gap:5,countIn:true,loop:false}; let setRun=null;
+function cancelSet(){ if(setRun){ clearTimeout(setRun.timer); setRun=null; renderSet(); } }
+function runSet(){
+  const steps=setlist.steps.filter(s=>{ const r=byId(s.rid); return r && r.end!=null; });
+  if(!steps.length){ $('setStatus').textContent='Add regions to the set list first (＋ in the Regions list).'; return; }
+  pause(); setRun={i:0,rep:1,timer:0}; setStep();
+}
+function setStep(){
+  if(!setRun) return; const n=setlist.steps.length; if(setRun.i>=n){ cancelSet(); return; }
+  const st=setlist.steps[setRun.i], r=byId(st.rid);
+  if(!r || r.end==null){ advanceSet(); return; }
+  select(r.id); renderSet();
+  const reps=st.reps||1; const sp=speedOf(r);
+  $('setStatus').textContent=`Running ${setRun.i+1}/${n} · ${r.label}${reps>1?` · rep ${setRun.rep}/${reps}`:''}${sp!==1?` · ${Math.round(sp*100)}%`:''}`;
+  const onDone=()=>{ if(!setRun) return; const last = setRun.i===n-1 && setRun.rep>=reps && !setlist.loop; if(last){ cancelSet(); $('setStatus').textContent='Set list finished.'; return; }
+    $('setStatus').textContent=`Next in ${setlist.gap} s…`; setRun.timer=setTimeout(advanceSet, Math.max(0,setlist.gap)*1000); };
+  if(setlist.countIn && r.bpm) playWithCount(r, {bounded:r, noLoop:true, repeat:false, onDone});
+  else { pause(); startPlayback({from:r.start, bounded:r, noLoop:true, onDone}); }
+}
+function advanceSet(){
+  if(!setRun) return; const st=setlist.steps[setRun.i];
+  if(setRun.rep < (st.reps||1)) setRun.rep++;
+  else { setRun.i++; setRun.rep=1; if(setRun.i>=setlist.steps.length){ if(setlist.loop) setRun.i=0; else { cancelSet(); $('setStatus').textContent='Set list finished.'; return; } } }
+  setStep();
+}
+function renderSet(){
+  const rows=$('setRows'); rows.innerHTML=''; const steps=setlist.steps; $('setEmpty').hidden=steps.length>0;
+  let total=0;
+  steps.forEach((st,i)=>{
+    const r=byId(st.rid); if(!r){ return; } const sp=speedOf(r); const reps=st.reps||1;
+    if(r.end!=null) total += ((r.end-r.start)/sp + (setlist.countIn&&r.bpm ? r.countIn*60/r.bpm/sp : 0))*reps + setlist.gap*reps;
+    const tr=document.createElement('tr'); tr.dataset.i=i; if(setRun && setRun.i===i) tr.classList.add('sel');
+    const col=r.hue==='red'?'var(--red)':'var(--blue)';
+    tr.innerHTML=`<td class="t">${i+1}</td><td><span class="sw" style="background:${col};box-shadow:0 0 8px ${col};vertical-align:middle;margin-right:8px"></span>${r.label.replace(/</g,'&lt;')}</td>
+      <td class="t">${r.end==null?'marker — skipped':fmt(r.end-r.start)}${sp!==1?` · ${Math.round(sp*100)}%`:''}</td>
+      <td><input class="lab reps" type="number" min="1" max="50" value="${reps}" aria-label="Repeats" style="width:5ch;min-width:0"></td>
+      <td><div class="acts"><button class="btn sm icon" data-a="up" title="Move up">↑</button><button class="btn sm icon" data-a="down" title="Move down">↓</button><button class="btn sm icon" data-a="rm" title="Remove from set">✕</button></div></td>`;
+    rows.appendChild(tr);
+  });
+  $('setInfo').textContent = steps.length ? `${steps.length} step${steps.length===1?'':'s'} · about ${fmt(Math.max(0,total-setlist.gap),0)}` : '';
+  $('gap').value=String(setlist.gap); $('setCount').checked=setlist.countIn; $('setLoop').checked=setlist.loop;
+  $('runSet').textContent = setRun ? '■ Stop set' : '▶ Run set';
+  if(!steps.length) $('setInfo').textContent='empty · press ＋ on a region above to add it'; $('runSet').hidden = steps.length===0;
+}
+function addToSet(rid){ setlist.steps.push({rid,reps:1}); renderSet(); if(setlist.steps.length===1){ autoOpen('set'); $('setPanel').scrollIntoView({behavior:'smooth',block:'nearest'}); } const r=byId(rid); $('setStatus').textContent=`Added “${r.label}” as step ${setlist.steps.length}.`; }
+$('setRows').addEventListener('click', e=>{
+  const tr=e.target.closest('tr'); if(!tr) return; const i=+tr.dataset.i; const a=e.target.closest('button')?.dataset.a; if(!a) return;
+  const s=setlist.steps;
+  if(a==='rm') s.splice(i,1); else if(a==='up'&&i>0) [s[i-1],s[i]]=[s[i],s[i-1]]; else if(a==='down'&&i<s.length-1) [s[i+1],s[i]]=[s[i],s[i+1]];
+  if(setRun) cancelSet(); renderSet();
+});
+$('setRows').addEventListener('input', e=>{ if(!e.target.classList.contains('reps')) return; const i=+e.target.closest('tr').dataset.i; setlist.steps[i].reps=clamp(parseInt(e.target.value,10)||1,1,50); $('setInfo').textContent=''; });
+$('gap').addEventListener('change', e=>{ setlist.gap=clamp(parseFloat(e.target.value)||0,0,120); renderSet(); });
+$('setCount').onchange=e=>{ setlist.countIn=e.target.checked; renderSet(); };
+$('setLoop').onchange=e=>{ setlist.loop=e.target.checked; };
+$('runSet').onclick=()=>{ if(setRun){ cancelSet(); pause(); $('setStatus').textContent='Stopped.'; } else runSet(); };
+$('clearSet').onclick=()=>{ cancelSet(); setlist.steps=[]; renderSet(); $('setStatus').textContent=''; };
+/* ---------- collapsible panels ---------- */
+// open/closed per panel, remembered per device; "touched" means the person chose, so contextual auto-opens stop
+const panelState = (()=>{ try{ return JSON.parse(localStorage.getItem('lg.panels')||'{}'); }catch(_){ return {}; } })();
+function savePanels(){ try{ localStorage.setItem('lg.panels', JSON.stringify(panelState)); }catch(_){} }
+function setOpen(key, open, byUser){
+  const p=document.querySelector(`.panel[data-key="${key}"]`); if(!p) return;
+  p.classList.toggle('closed', !open); p.querySelector('.panel-h').setAttribute('aria-expanded', String(!!open));
+  if(byUser){ panelState[key]={open:!!open,touched:true}; savePanels(); }
+}
+function isOpen(key){ const p=document.querySelector(`.panel[data-key="${key}"]`); return p && !p.classList.contains('closed'); }
+const PANEL_DEFAULTS={reg:true, met:false, set:false, exp:false};
+for(const key in PANEL_DEFAULTS){ const st=panelState[key]; setOpen(key, st && st.touched ? st.open : PANEL_DEFAULTS[key], false); }
+document.querySelectorAll('.panel-h[role=button]').forEach(h=>{
+  const key=h.closest('.panel').dataset.key;
+  const toggle=e=>{ if(e.target.closest('button,input,select,label,a')) return; setOpen(key, !isOpen(key), true); };
+  h.addEventListener('click', toggle);
+  h.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(e); } });
+});
+function autoOpen(key){ const st=panelState[key]; if(!(st && st.touched) && !isOpen(key)) setOpen(key, true, false); }
+$('gear').onclick=()=>{ const r=$('gearRow'); r.hidden=!r.hidden; $('gear').setAttribute('aria-expanded', String(!r.hidden)); $('gear').classList.toggle('on', !r.hidden); };
+$('helpBtn').onclick=()=>{ const h=$('helpPanel'); h.hidden=!h.hidden; $('helpBtn').setAttribute('aria-expanded', String(!h.hidden)); $('helpBtn').classList.toggle('on', !h.hidden); if(!h.hidden) h.scrollIntoView({behavior:'smooth',block:'nearest'}); };
+
+/* ---------- navigation ---------- */
+function goStart(){ const was=!!playing; pause(); cancelSet(); playhead=0; if(was) startPlayback(); else draw(); followView(); }
+function goRegionStart(){
+  const list=sorted(); const sel=byId(selId); const was=!!playing; const eps=0.35;
+  let target=null, pick=null;
+  if(sel && playhead>sel.start+eps){ target=sel.start; pick=sel; }                       // back to the start of this region
+  else { const before=list.filter(r=>r.start<playhead-eps).pop(); if(before){ target=before.start; pick=before; } else target=0; }   // then the previous one, then the top
+  pause(); cancelSet(); if(pick) select(pick.id); playhead=target; if(was) startPlayback(); else draw(); followView();
+}
+function goNextRegion(){
+  const next=sorted().find(r=>r.start>playhead+0.05); if(!next){ setStatus('No region after this point.'); return; }
+  const was=!!playing; pause(); cancelSet(); select(next.id); playhead=next.start; if(was) startPlayback(); else draw(); followView();
+}
+$('navStart').onclick=goStart; $('dockStart').onclick=goStart;
+$('navRegion').onclick=goRegionStart; $('dockRegion').onclick=goRegionStart;
+$('navNext').onclick=goNextRegion;
+$('play').onclick=playOrPause; $('dockPlay').onclick=playOrPause;
+$('countin').onclick=countInPlay; $('dockCount').onclick=countInPlay;
+$('dockMark').onclick=()=>addMarker(playhead);
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown', e => {
+  if(modalOpen()){ if(e.code==='Escape'){ e.preventDefault(); closeTopModal(); } return; }
+  if(!buf) return; const inField = e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA';
+  if(inField && e.code!=='Escape') return;
+  const list=sorted(); const idx=list.findIndex(r=>r.id===selId);
+  switch(e.code){
+    case 'Space': e.preventDefault(); playOrPause(); break;
+    case 'KeyC': e.preventDefault(); countInPlay(); break;
+    case 'KeyT': e.preventDefault(); tap(); break;
+    case 'KeyM': e.preventDefault(); addMarker(playhead); break;
+    case 'KeyE': e.preventDefault(); endRegion(); break;
+    case 'KeyL': e.preventDefault(); setMode(MODES[(MODES.indexOf(mode)+1)%MODES.length]); break;
+    case 'KeyZ': e.preventDefault(); undoLast(); break;
+    case 'Home': case 'Digit0': case 'Numpad0': e.preventDefault(); goStart(); break;
+    case 'KeyB': e.preventDefault(); goRegionStart(); break;
+    case 'KeyN': e.preventDefault(); goNextRegion(); break;
+    case 'ArrowLeft': e.preventDefault(); seek(playhead-(e.shiftKey?1:0.1)); break;
+    case 'ArrowRight': e.preventDefault(); seek(playhead+(e.shiftKey?1:0.1)); break;
+    case 'ArrowUp': e.preventDefault(); if(list.length){ const r=list[Math.max(0,idx<0?0:idx-1)]; select(r.id); seek(r.start); } break;
+    case 'ArrowDown': e.preventDefault(); if(list.length){ const r=list[Math.min(list.length-1,idx+1)]; select(r.id); seek(r.start); } break;
+    case 'Enter': e.preventDefault(); if(idx>=0){ seek(list[idx].start); if(!playing) startPlayback(); } break;
+    case 'Backspace': case 'Delete': e.preventDefault(); if(selId!=null){ const d=selId; rememberDeleted(byId(d)); regions=regions.filter(r=>r.id!==d); setlist.steps=setlist.steps.filter(st=>st.rid!==d); if(setRun) cancelSet(); renderSet(); if(openId===d) openId=null; selId=null; renderAll(); } break;
+    case 'Escape': if(inField) e.target.blur(); break;
+  }
+});
+
+/* ---------- export: render a region (optionally with click) ---------- */
+async function renderRegion(r, clickMode){
+  const sr=buf.sampleRate, nc=buf.numberOfChannels, sp=speedOf(r);
+  const src_buf = await getStretched(sp);                  // region export comes out at its practice speed
+  const regLen = (r.end-r.start)/sp;
+  const beat = r.bpm ? 60/r.bpm/sp : 0; const lead = (clickMode!=='none' && r.bpm) ? r.countIn*beat : 0;
+  const len = Math.ceil((lead + regLen)*sr) + Math.ceil(sr*0.05);
+  const off = new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(nc, len, sr);
+  // region audio, with 5 ms fades so the cut never clicks
+  const seg = off.createBuffer(nc, Math.ceil(regLen*sr), sr);
+  const s0=Math.round(r.start/sp*sr), fadeN=Math.round(sr*0.005);
+  for(let c=0;c<nc;c++){ const d=seg.getChannelData(c); const srcCh=src_buf.getChannelData(c); d.set(srcCh.subarray(s0, Math.min(srcCh.length, s0+d.length))); for(let i=0;i<fadeN && i<d.length;i++){ const gn=i/fadeN; d[i]*=gn; d[d.length-1-i]*=gn; } }
+  const src=off.createBufferSource(); src.buffer=seg; src.connect(off.destination); src.start(lead);
+  if(clickMode!=='none' && r.bpm){
+    const gain=off.createGain(); gain.gain.value=met.level; gain.connect(off.destination);
+    const sub=beat/met.subdiv, perBar=r.countIn*met.subdiv; let k=0;
+    for(let t=0; t<lead-1e-6; t+=sub, k++) synthClick(off, gain, t, k%perBar===0);
+    if(clickMode==='through'){ k=0; for(let t=lead; t<lead+regLen-1e-6; t+=sub, k++) synthClick(off, gain, t, k%perBar===0); }
+  }
+  return off.startRendering();
+}
+function wavBytes(b, extraChunks){
+  const nc=b.numberOfChannels, n=b.length, sr=b.sampleRate, dataLen=n*nc*2;
+  let extraLen=0; for(const ch of (extraChunks||[])) extraLen += 8 + ch.data.byteLength + (ch.data.byteLength&1);
+  const ab=new ArrayBuffer(44+dataLen+extraLen), v=new DataView(ab), u8=new Uint8Array(ab);
+  const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  str(0,'RIFF'); v.setUint32(4,ab.byteLength-8,true); str(8,'WAVE'); str(12,'fmt '); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,nc,true); v.setUint32(24,sr,true); v.setUint32(28,sr*nc*2,true); v.setUint16(32,nc*2,true); v.setUint16(34,16,true);
+  str(36,'data'); v.setUint32(40,dataLen,true);
+  const chs=[]; for(let c=0;c<nc;c++) chs.push(b.getChannelData(c));
+  let o=44; for(let i=0;i<n;i++) for(let c=0;c<nc;c++){ const x=Math.max(-1,Math.min(1,chs[c][i])); v.setInt16(o, x<0?x*32768:x*32767, true); o+=2; }
+  for(const ch of (extraChunks||[])){ str(o,ch.id); v.setUint32(o+4,ch.data.byteLength,true); u8.set(new Uint8Array(ch.data),o+8); o+=8+ch.data.byteLength+(ch.data.byteLength&1); }
+  return ab;
+}
+// cue + LIST/adtl chunks so DAWs see the regions, plus a LGRD chunk with the full project
+function markerChunks(){
+  const sr=buf.sampleRate, list=sorted(); const enc=new TextEncoder();
+  const cue=new ArrayBuffer(4+24*list.length), cv=new DataView(cue); cv.setUint32(0,list.length,true);
+  const parts=[]; const put=(id,bytes)=>{ const pad=bytes.length&1; const a=new Uint8Array(8+bytes.length+pad); const dv=new DataView(a.buffer); for(let i=0;i<4;i++)a[i]=id.charCodeAt(i); dv.setUint32(4,bytes.length,true); a.set(bytes,8); parts.push(a); };
+  list.forEach((r,i)=>{
+    const id=i+1, pos=Math.round(r.start*sr); const o=4+24*i;
+    cv.setUint32(o,id,true); cv.setUint32(o+4,pos,true); for(let k=0;k<4;k++) cv.setUint8(o+8+k,'data'.charCodeAt(k)); cv.setUint32(o+12,0,true); cv.setUint32(o+16,0,true); cv.setUint32(o+20,pos,true);
+    const lab=enc.encode(r.label+'\0'); const lb=new Uint8Array(4+lab.length); new DataView(lb.buffer).setUint32(0,id,true); lb.set(lab,4); put('labl',lb);
+    if(r.end!=null){ const lt=new Uint8Array(20+lab.length); const dv=new DataView(lt.buffer); dv.setUint32(0,id,true); dv.setUint32(4,Math.round((r.end-r.start)*sr),true); for(let k=0;k<4;k++) lt[8+k]='rgn '.charCodeAt(k); lt.set(lab,20); put('ltxt',lt); }
+  });
+  let total=4; for(const p of parts) total+=p.length; const adtl=new Uint8Array(total); adtl.set(enc.encode('adtl'),0); let o=4; for(const p of parts){ adtl.set(p,o); o+=p.length; }
+  return [{id:'cue ',data:cue},{id:'LIST',data:adtl.buffer},{id:'LGRD',data:enc.encode(JSON.stringify(projectJSON())).buffer}];
+}
+// read regions back out of a WAV: prefer our LGRD chunk, else cue/adtl
+function parseWavMarkers(ab){
+  const v=new DataView(ab); const tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+  if(ab.byteLength<12||tag(0)!=='RIFF'||tag(8)!=='WAVE') return null;
+  let o=12, sr=44100, cues=[], labels={}, lens={}, project=null; const dec=new TextDecoder();
+  while(o+8<=ab.byteLength){
+    const id=tag(o), size=v.getUint32(o+4,true), body=o+8;
+    if(id==='fmt ') sr=v.getUint32(body+4,true);
+    else if(id==='LGRD'){ try{ project=JSON.parse(dec.decode(new Uint8Array(ab,body,size))); }catch(_){} }
+    else if(id==='cue '){ const n=v.getUint32(body,true); for(let i=0;i<n;i++){ const c=body+4+24*i; if(c+24>ab.byteLength) break; cues.push({id:v.getUint32(c,true),pos:v.getUint32(c+20,true)}); } }
+    else if(id==='LIST' && tag(body)==='adtl'){ let p=body+4; while(p+8<=body+size){ const sid=tag(p), ss=v.getUint32(p+4,true), sb=p+8; if(sid==='labl'){ const cid=v.getUint32(sb,true); labels[cid]=dec.decode(new Uint8Array(ab,sb+4,Math.max(0,ss-4))).replace(/\0.*$/,''); } else if(sid==='ltxt'){ const cid=v.getUint32(sb,true); lens[cid]=v.getUint32(sb+4,true); } p=sb+ss+(ss&1); } }
+    o=body+size+(size&1);
+  }
+  if(project) return {project};
+  if(!cues.length) return null;
+  return {project:{app:'LaserGrid',version:2,audio:{},regions:cues.map(c=>({label:labels[c.id]||('Marker '+c.id),start:c.pos/sr,end:lens[c.id]?(c.pos+lens[c.id])/sr:null}))}};
+}
+let downloads; async function getDownloads(){ if(downloads!==undefined) return downloads; try{ downloads = window.claude&&window.claude.use ? await window.claude.use('downloads') : null; }catch(_){ downloads=null; } return downloads; }
+async function saveBlob(name, blob, el){
+  const st=t=>{ (el||$('status')).textContent=t; };
+  const dl=await getDownloads();
+  try{
+    if(dl){
+      const ext=name.split('.').pop().toLowerCase(); let outName=name, data=blob;
+      if(!['json','txt','md','zip'].includes(ext)){ const zip=new JSZip(); zip.file(name, blob); data=await zip.generateAsync({type:'blob',compression:'STORE'}); outName=name.replace(/\.[^.]+$/,'')+'.zip'; }
+      await dl.save({filename:outName,data}); st(outName===name?`Saved ${name}.`:`Saved ${name} inside ${outName} (the viewer only hands out zips for audio).`);
+    } else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); st(`Saved ${name} (${(blob.size/1048576).toFixed(1)} MB).`); }
+  }catch(e){ st(e&&e.code==='declined'?'Save cancelled.':'Save failed: '+(e&&e.message||e)); }
+}
+function safe(s){ return s.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().slice(0,60); }
+function encodeMp3(b){
+  const nc=Math.min(2,b.numberOfChannels), enc=new lamejs.Mp3Encoder(nc,b.sampleRate,192);
+  const toI16=f=>{ const o=new Int16Array(f.length); for(let i=0;i<f.length;i++){ const x=Math.max(-1,Math.min(1,f[i])); o[i]=x<0?x*32768:x*32767; } return o; };
+  const L=toI16(b.getChannelData(0)), R=nc===2?toI16(b.getChannelData(1)):null; const parts=[];
+  for(let i=0;i<L.length;i+=1152){ const r=nc===2?enc.encodeBuffer(L.subarray(i,i+1152),R.subarray(i,i+1152)):enc.encodeBuffer(L.subarray(i,i+1152)); if(r.length) parts.push(r); }
+  const end=enc.flush(); if(end.length) parts.push(end); return new Blob(parts,{type:'audio/mpeg'});
+}
+$('expRegion').onclick = async () => {
+  const r=regionSel(); const st=$('expStatus');
+  if(!r){ st.textContent='Select a region (not a marker) to export.'; return; }
+  const cm=$('expClick').value; if(cm!=='none' && !r.bpm){ st.textContent=`“${r.label}” has no tempo yet; set one or export without the click.`; return; }
+  const btn=$('expRegion'); btn.disabled=true; st.textContent='Rendering…';
+  try{
+    const rb=await renderRegion(r, cm); const base=fileName.replace(/\.[^.]+$/,'');
+    const spd=speedOf(r); const suffix = (cm==='none'?'':cm==='count'?` (${r.countIn} in)`:` (${r.countIn} in + click)`) + (spd!==1?` ${Math.round(spd*100)}pct`:'');
+    const name=`${safe(base)} - ${safe(r.label)}${suffix}`;
+    if($('expFmt').value==='mp3') await saveBlob(name+'.mp3', encodeMp3(rb), st);
+    else await saveBlob(name+'.wav', new Blob([wavBytes(rb)],{type:'audio/wav'}), st);
+  }catch(e){ st.textContent='Export failed: '+(e&&e.message||e); }
+  finally{ btn.disabled=false; }
+};
+$('expAll').onclick = async () => {
+  if(!buf) return; const st=$('expStatus'); const btn=$('expAll'); btn.disabled=true; st.textContent='Writing WAV with '+regions.length+' region'+(regions.length===1?'':'s')+'…';
+  try{ await new Promise(r=>setTimeout(r,20)); const base=fileName.replace(/\.[^.]+$/,''); await saveBlob(`${safe(base)} (LaserGrid).wav`, new Blob([wavBytes(buf, markerChunks())],{type:'audio/wav'}), st); }
+  catch(e){ st.textContent='Export failed: '+(e&&e.message||e); }
+  finally{ btn.disabled=false; }
+};
+function syncExportUI(){ const r=regionSel(); $('expFor').textContent = r ? `“${r.label}” · ${fmt((r.end-r.start)/speedOf(r))}${r.bpm?` · ${r.bpm} bpm`:''}${speedOf(r)!==1?` · at ${Math.round(speedOf(r)*100)}%`:''}` : 'Region as a file, or the whole file with regions'; $('expRegion').disabled=!r; }
+
+/* ---------- file input ---------- */
+const drop=$('drop');
+$('pick').onclick=e=>{e.stopPropagation();$('file').click();}; drop.onclick=()=>$('file').click();
+drop.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click();} };
+async function takeFiles(fs){ const audio=fs.find(f=>!/\.(json|lasergrid)$/i.test(f.name)); const proj=fs.find(f=>/\.(json|lasergrid)$/i.test(f.name)); if(audio) await loadFile(audio); if(proj) await loadFile(proj); }
+$('file').onchange=e=>{ takeFiles([...e.target.files]); e.target.value=''; };
+for(const ev of ['dragenter','dragover']) document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');});
+for(const ev of ['dragleave','drop']) document.addEventListener(ev,e=>{e.preventDefault(); if(ev==='drop'||e.target===document.documentElement) drop.classList.remove('over');});
+document.addEventListener('drop', e=>takeFiles([...(e.dataTransfer?.files||[])]));
+
+/* ---------- beta: footer, terms, privacy, recordings notice, end of beta ---------- */
+const fmtDate = d => d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+$('footVer').textContent='v'+APP_VERSION; $('footEnd').textContent=fmtDate(BETA_END);
+const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const TERMS_HTML = `
+<p class="meta">Effective ${TERMS_EFFECTIVE} · LaserGrid beta</p>
+<h3>1. The beta</h3><p>LaserGrid is pre-release software shared by invitation for testing. Features may change, break or be removed. Please don't share the link or copies of the app without permission.</p>
+<h3>2. Your recordings</h3><p>You keep every right you have to the audio you open. LaserGrid processes it only in your browser, on your device. Use only audio you have the right to use: your own recordings, or show audio licensed for your program's rehearsals. Don't use LaserGrid to copy or distribute music you don't have rights to, and don't post exported clips publicly without permission.</p>
+<h3>3. Copyright concerns</h3><p>Write to <b>${esc(CONTACT_EMAIL)}</b> describing the work, where the copy appears, and how to reach you. LaserGrid stores no audio, so there's nothing on our side to remove, but we'll respond and help where we can.</p>
+<h3>4. Students and schools</h3><p>Teachers and directors using LaserGrid with students are responsible for following their school's or district's policies on recordings and apps.</p>
+<h3>5. Feedback</h3><p>LaserGrid may use ideas and feedback to improve the app, with no obligation to the person who sent them.</p>
+<h3>6. No warranty</h3><p>The beta is free and provided "as is". Keep your own copies of important files. To the extent the law allows, LaserGrid isn't liable for lost work, lost files or other damages from using the beta.</p>
+<h3>7. Changes and end of beta</h3><p>These terms may be updated. This beta ends ${BETA_END.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}, after which the link stops working.</p>`;
+const PRIVACY_HTML = `
+<p class="lead">Short version: we collect nothing.</p>
+<ul>
+<li><b>No accounts, sign-in, analytics, ads or tracking.</b> LaserGrid sends nothing to any server.</li>
+<li><b>Your audio stays on your device.</b> It is decoded and played in your browser and never uploaded.</li>
+<li>Regions, tempos and set lists exist only in the open page and in files you choose to save or export.</li>
+<li>On this device only, the browser remembers which panels you left open and that you've seen the recordings notice. Clearing the site's data removes it.</li>
+<li><b>Outside services:</b> the page loads fonts from Google Fonts and two open-source libraries from cdnjs (Cloudflare). Like any website, those services receive an ordinary web request including your IP address, never your audio or files. The beta is served by a static web host (GitHub Pages), whose own privacy policy covers how it delivers pages.</li>
+<li><b>Children and students:</b> LaserGrid collects no personal information from anyone, including students and children under 13.</li>
+</ul>
+<p>Questions: <b>${esc(CONTACT_EMAIL)}</b></p>`;
+let legalReturnToNotice=false;
+function openLegal(which, fromNotice){
+  legalReturnToNotice=!!fromNotice;
+  $('legalTitle').textContent = which==='privacy' ? 'Privacy' : 'Terms of use';
+  $('legalBody').innerHTML = which==='privacy' ? PRIVACY_HTML : TERMS_HTML; $('legalBody').scrollTop=0;
+  $('legalBack').hidden=!fromNotice; if(fromNotice) $('noticeModal').hidden=true;
+  $('legalModal').hidden=false; $('legalClose').focus();
+}
+function closeLegal(){ $('legalModal').hidden=true; if(legalReturnToNotice){ legalReturnToNotice=false; $('noticeModal').hidden=false; $('noticeOk').focus(); } }
+$('openTerms').onclick=e=>{ e.preventDefault(); openLegal('terms'); }; $('openPrivacy').onclick=e=>{ e.preventDefault(); openLegal('privacy'); };
+$('legalClose').onclick=closeLegal; $('legalBack').onclick=closeLegal;
+$('legalModal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeLegal(); });
+// recordings notice, once per device
+let pendingFile=null;
+function noticeAccepted(){ try{ return localStorage.getItem('lg.noticeAccepted')==='1'; }catch(_){ return false; } }
+function openNotice(){ $('noticeModal').hidden=false; $('noticeOk').focus(); }
+$('noticeOk').onclick=()=>{ try{ localStorage.setItem('lg.noticeAccepted','1'); }catch(_){} $('noticeModal').hidden=true; const f=pendingFile; pendingFile=null; if(f) loadFile(f); };
+$('noticeCancel').onclick=()=>{ $('noticeModal').hidden=true; pendingFile=null; setStatus('File not opened.'); };
+$('noticeTerms').onclick=()=>openLegal('terms', true);
+function modalOpen(){ return !$('legalModal').hidden || !$('noticeModal').hidden || !$('ended').hidden; }
+function closeTopModal(){ if(!$('legalModal').hidden) closeLegal(); else if(!$('noticeModal').hidden) $('noticeCancel').click(); }
+// end of beta: real date, or #beta-ended to preview
+function betaOver(){ return location.hash==='#beta-ended' || Date.now()>BETA_END.getTime(); }
+function checkBeta(){
+  const over=betaOver(); const el=$('ended');
+  if(over && el.hidden){ try{ pause(); cancelSet(); }catch(_){} el.hidden=false; document.body.style.overflow='hidden'; }
+  else if(!over && !el.hidden && location.hash!=='#beta-ended' && Date.now()<=BETA_END.getTime()){ el.hidden=true; document.body.style.overflow=''; }
+}
+window.addEventListener('hashchange', checkBeta);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkBeta(); });
+window.addEventListener('focus', checkBeta);
+
+/* ---------- Simple / Full view ---------- */
+function setView(v, byUser){
+  document.body.classList.toggle('simple', v==='simple'); document.body.classList.toggle('full', v!=='simple');
+  for(const b of $('viewSw').children) b.classList.toggle('on', b.dataset.v===v);
+  if(byUser){ try{ localStorage.setItem('lg.view', v); }catch(_){} }
+  if(v==='simple'){ if(mode==='through'||mode==='countloop'){ const was=playing; mode='once'; setMode('once'); } let seen=false; try{ seen=localStorage.getItem('lg.hints')==='1'; }catch(_){} $('hints').hidden=seen; }
+  syncSimpleSpeed(); if(buf){ renderAll(); }
+}
+$('viewSw').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setView(b.dataset.v, true); });
+$('hintsOk').onclick=()=>{ $('hints').hidden=true; try{ localStorage.setItem('lg.hints','1'); }catch(_){} };
+$('sLoop').onclick=()=>setMode(mode==='loop'?'once':'loop');
+// one big speed control: edits the selected pin's own speed if it has one, otherwise the project speed
+function syncSimpleSpeed(){
+  const r=byId(selId); const sp=speedOf(r), pct=Math.round(sp*100); const el=$('sSpeed'); el.value=String(pct); el.style.setProperty('--pct', ((pct-50)/70*100)+'%');
+  $('sSpeedV').textContent=pct+'%'; const bpm=(r&&r.bpm)||defaults.bpm; $('sSpeedSub').textContent = bpm ? Math.round(bpm*sp)+' bpm' : 'same pitch'; $('sSpeedReset').hidden = pct===100;
+}
+function setSimpleSpeed(pct){
+  const sp=clamp(pct,50,120)/100; const r=byId(selId); if(r && r.speed) r.speed=sp; else defaults.speed=sp;
+  syncMetUI(); renderList();
+  clearTimeout(speedTimer); speedTimer=setTimeout(()=>{ if(playing && !setRun) restartPlayback(); }, 250);
+}
+$('sSpeed').oninput=e=>setSimpleSpeed(+e.target.value);
+$('sSpeedReset').onclick=()=>{ const r=byId(selId); if(r) r.speed=null; defaults.speed=1; syncMetUI(); renderList(); if(playing && !setRun) restartPlayback(); };
+
+/* ---------- boot ---------- */
+window.addEventListener('resize',draw);
+(()=>{ let v=null; try{ v=localStorage.getItem('lg.view'); }catch(_){} if(v!=='simple'&&v!=='full') v = window.innerWidth<=760 ? 'simple' : 'full'; document.body.classList.add(v); })();
+setBuffer(makeSample(),'sample-drill-track','Sample: 16-bar drill track at 132 bpm (synthesized)');
+(function seed(){ const beat=60/132; defaults.bpm=132; defaults.countIn=4;
+  const mk=(label,b0,b1)=>({id:nextId++,label,start:b0*4*beat,end:b1==null?null:b1*4*beat,hue:regions.length%2?'red':'blue',bpm:132,countIn:4});
+  regions.push(mk('Intro · drums only',0,4)); regions.push(mk('Set 1 · bass enters',4,8)); regions.push(mk('Set 2 · pad',8,12)); regions.push(mk('Set 3 (hit)',12,null));
+  selId=regions[1].id; setMode('once'); renderAll(); setStatus('Example regions at 132 bpm. Press C: four clicks, then Set 1 plays once and stops. Try Count + Loop.'); })();
+setView(isSimple()?'simple':'full', false);
+checkBeta();
+})();
+</script>
+
+</body></html>
